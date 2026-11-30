@@ -20,3 +20,6 @@ keywords/*.csv
 
 # wrangler deploy --outdir bundled/ --dry-run の出力（サイズ確認用）
 bundled/
+
+# yomiyasu skill が作業フォルダに書く下書きの写し
+.yomiyasu/
