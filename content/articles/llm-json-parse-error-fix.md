@@ -4,7 +4,7 @@ slug: "llm-json-parse-error-fix"
 description: "LLM の出力を JSON.parse に渡したときの SyntaxError は、原因が2つに分かれます。前後に付いた文字は切り出して直します。JSON が最後まで書かれていない応答は、stop_reason を確かめて取り直します。Node.js 22.22.0 で実際に出たエラーの文を載せています。"
 tags: ["構造化出力", "JSON", "TypeScript"]
 main_keyword: "構造化出力"
-target_query: null
+target_query: "llm json 出力"
 course_step: 2
 cost_estimate: "記事のコードは Node.js の標準の機能だけを使い、API を呼ばないので無料です。応答を取り直すと、そのリクエストの分の API の料金がかかります。"
 run_environment: "Node.js 22.22.0、npm 10.9.4、依存パッケージなし（型の確認は TypeScript 7.0.2）"
@@ -28,13 +28,13 @@ sources:
     title: "Pricing"
     accessed: 2026-10-31
   - url: "https://www.rfc-editor.org/rfc/rfc8259"
-    title: "RFC 8259 The JavaScript Object Notation (JSON) Data Interchange Format"
+    title: "RFC 8259 The JavaScript Object Notation (JSON)"
     accessed: 2026-10-31
 ai_assisted: true
 needs_api_key: false
 status: draft
 publish_at: null
-updated: 2026-11-10
+updated: 2026-11-24
 ---
 
 LLM の返した文字列で `JSON.parse` が `SyntaxError` を投げる原因は、2つです。JSON の前後にコードフェンスか説明の文が付いているなら、`{` から `}` までを切り出せば読めます。JSON が最後まで書かれていない応答は、`stop_reason` を確かめて取り直してください。途中で切れた出力なら、`max_tokens` を上げます（出典3）。

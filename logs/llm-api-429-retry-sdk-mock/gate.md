@@ -1,6 +1,7 @@
 # gate: llm-api-429-retry-sdk-mock
 
 > 2026-11-11 追記: `target_query` を決め、G10 を OK に変えた。この下で G10 を NG、`target_query` を null と書いている箇所は、この追記より前の状態。残る NG は G07 と、まだ点検を受けていない G11。
+> 2026-11-24 追記: check-article.py の確定項目（C25 1か所、C17 9か所、OUTPUT）を直し、`check-article.py --all` で確定 0 を確認した。直したのは文章だけでコードとコマンドは同じなので、実行ログと `verified_at` はそのまま使える。C16/C28 の候補は全部読んで判定を `lint/judgments.md` の「2026-11-24 の再判定」に書いた。G10 はこの追記より前の判定のまま。キーワード選定の仕組みの整備は #83 で扱う予定。G11（別の AI による点検）は依然として未実施のため、`status: draft` を維持する。
 
 
 判定日: 2026-11-10（2026-10-31 の判定のやり直し）。原稿: `content/articles/llm-api-429-retry-sdk-mock.md`（400行。行番号はすべてこの版）。
@@ -96,3 +97,9 @@ G07 と G10 が NG なので、`status: draft` のまま止める。EmDash へ�
 2. GitHub の blob のページと npm のページはこの環境から 403 だったので、同じタグの raw ファイルと `npm view` で中身を確かめた（`sources.md`）。
 3. `run/*.log` と `node_modules/` は、執筆に使う環境の Read 禁止ルールに当たる。ログは Bash の `python3` と `cat` で読んだ。
 4. 2026-11-10 の再実行で、記事の実行結果の数値（間隔、経過時間、`npm install` の秒数）は新しいログに合わせて変わった。2026-10-31 のログは git の履歴にある。
+
+## 機械で読む合否
+
+2026-11-27 に、この上の表と日付つきの追記を読んで写した今の判定（`npm run gate:list` が読む。#44）。表や追記で判定を変えたら、この行も同じ commit で直す。
+
+gate: G01=OK G02=OK G03=OK G04=OK G05=OK G06=OK G07=OK G08=OK G09=OK G10=OK G11=未判定

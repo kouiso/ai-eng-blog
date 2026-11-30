@@ -8,7 +8,7 @@ Claude 向けの運用ルールは [CLAUDE.md](./CLAUDE.md)、EmDash のコー�
 
 | 部分 | 中身 |
 |---|---|
-| CMS | [EmDash](https://github.com/emdash-cms/emdash) 1.4.0（Astro 製。MCP サーバーを内蔵。版を上げた経緯は [docs/decisions/emdash-version.md](./docs/decisions/emdash-version.md)） |
+| CMS | [EmDash](https://github.com/emdash-cms/emdash) 1.5.0（Astro 製。MCP サーバーを内蔵。版を上げた経緯は [docs/decisions/emdash-version.md](./docs/decisions/emdash-version.md)） |
 | フレームワーク | Astro 7.3.2、`@astrojs/cloudflare` 14.3.1 |
 | 実行環境 | Cloudflare Workers |
 | データ | D1（記事などの DB）、R2（画像）、KV（セッション） |
@@ -23,13 +23,14 @@ npm を使います。
 
 ```sh
 npm ci
-npm run typecheck
-npm run build
+npm run check
 npx wrangler deploy --dry-run
 npx wrangler dev --local
 ```
 
-`npm run typecheck` は先に `wrangler types` を流して `worker-configuration.d.ts`（Git に入らない生成ファイル）を作ってから `astro check` を流すので、クローン直後に `npm ci` のあとすぐ流せます。`npm run cf:types` を別に流す必要はありません。
+`npm run check` は型（`npm run typecheck`）、テスト（`npm test`）、ビルド（`npm run build`）、`npm run secret-scan` をこの順に流し（secret-scan は `origin/develop` があればそれとの差分を調べます。ブランチの upstream が自分の HEAD と同じでも、0 ファイルで通らないようにするためです）、落ちた手順の名前を示して止まります。`npm run typecheck` は先に `wrangler types` を流して `worker-configuration.d.ts`（Git に入らない生成ファイル）を作ってから `astro check` を流すので、クローン直後に `npm ci` のあとすぐ流せます。`npm run cf:types` を別に流す必要はありません。
+
+特典サンプル（`samples/mcp-server`、`samples/rag-chat`）は、ルートから `npm run check:samples` で確かめます。各サンプルで `npm ci` をしたあと、型、テスト、`mcp-server` の e2e を流します。ログインも API キーも要りません（LLM を呼ぶ `npm start` は流しません）。
 
 公開ページは `http://localhost:8787/`、管理画面は `http://localhost:8787/_emdash/admin` で開きます。初回は管理画面がセットアップ画面に移ります。ローカルのデータは `.wrangler/` に保存され、Git には入りません。
 
@@ -59,6 +60,10 @@ npx wrangler dev --local --var EMDASH_SITE_URL:http://localhost:8787
 
 動作確認日を `datetime` にしていないのは、EmDash の `datetime` が時刻付きの瞬間を UTC で保存する型で、暦の日付には `string` を使うようドキュメントに書かれているためです（https://docs.emdashcms.com/reference/field-types/ 、2026-10-31 確認）。
 
+動作確認日は、記事のコードを最後に動かして、動いた日です。公開した日でも、本文を直した日でもありません。公開後にコードを動かし直して通ったときは、`verified_at`（原稿の frontmatter、EmDash のこの欄、`logs/<slug>/publish.md`）を新しい日付にします。ツールの版だけが違っていたときは、`run_environment` の版の数字も同じ3か所で更新します。どちらも本文は変えないので、lint、ゲート、別の AI による点検はやり直しません。本文に書いた版が動かした版と合わなくなったとき、記事で固定した直接の依存の版を変えないと動かなかったときは、通ったことにせず、スキルの手順で本文を直します。動かして落ちたときは日付を変えず、write-article スキルの手順で直すか、下書きに戻します。
+
+記事のコード（`logs/<slug>/code/`）の `package-lock.json` はコミットしません。読者と同じように、毎回まっさらな状態から入れ直して動かし、そのとき解決した版を `logs/<slug>/run/` の実行ログに残します。このサイト本体の `package-lock.json` は、上の「使っているもの」のとおりコミットしています。
+
 フィールドの定義は `seed/seed.json` にあります。seed が使われるのは、空の DB でセットアップ画面を終える前の最初の1回だけです。すでにセットアップを済ませた DB（ローカルの `.wrangler/` を含む）には、seed を変えても追加されません。その場合は管理画面の Content Types から足すか、`npx emdash schema add-field posts cost_estimate --type string --label "料金の目安" --url <サイトの URL>` のように CLI で足します（https://docs.emdashcms.com/deployment/schema-evolution/ 、2026-10-31 確認）。`emdash-env.d.ts` は `npm run dev` を起動したときに、ローカルの DB のスキーマから作り直されます（https://docs.emdashcms.com/reference/cli/ の「Generated files」）。
 
 ## OGP 画像
@@ -69,7 +74,7 @@ npx wrangler dev --local --var EMDASH_SITE_URL:http://localhost:8787
 
 Workers の無料枠では、Worker のサイズは圧縮前で 64 MiB まで、CPU 時間は1回の呼び出しで 10 ms までです。10 ms の上限は HTTP リクエストだけでなく Cron Trigger にもかかります（https://developers.cloudflare.com/workers/platform/limits/ 、2026-10-31 確認）。
 
-- サイズ: `npx wrangler deploy --outdir bundled/ --dry-run` の結果は `Total Upload: 16062.39 KiB / gzip: 4255.24 KiB` でした。圧縮前 15.69 MiB で、上限の約 25% です（2026-10-31、emdash 1.4.0）。`bundled/` は `.gitignore` 済みです。
+- サイズ: `npx wrangler deploy --outdir bundled/ --dry-run` の結果は `Total Upload: 16991.71 KiB / gzip: 4586.90 KiB` でした。圧縮前 16.59 MiB で、上限の約 26% です（2026-11-14、emdash 1.5.0）。`bundled/` は `.gitignore` 済みです。
 - CPU 時間: ローカルでは測れません。deploy のあと、全ページを巡回して Error 1102（Worker exceeded resource limits）が出ないこと、ダッシュボードの Metrics → Errors の呼び出しの状態に Exceeded resources が無いこと、Settings → Trigger Events で毎分の cron が成功していることを Claude が確かめます。
 
 測り方と本番で確かめる手順の詳細は [docs/verification/free-tier.md](./docs/verification/free-tier.md) にあります。
@@ -110,7 +115,7 @@ PoC の目的は、自動化した執筆と公開が役に立つかを判断す�
 - 旧名の Worker `emdash-trial-20261021` は、ダッシュボードに中身の無い Worker として存在します。一度も deploy されておらず、バインディングは無く、workers.dev とプレビューの URL は無効で、外から届きません（2026-10-31 に持ち主がダッシュボードで確かめた内容。Claude は確かめていません）。以前は「作られていない」と書いていましたが、誤りでした。残しておいても公開されないので、消すかどうかは持ち主が決めます。
 - Workers Builds では、ダッシュボードの Worker 名と `wrangler.jsonc` の `name` が一致しないとビルドが失敗します（https://developers.cloudflare.com/workers/ci-cd/builds/troubleshoot/ 、2026-10-31 確認）。Worker をつなぐときは `ai-eng-blog` という名前にします。
 - リポジトリ名は旧名（`emdash`）のままです。`package.json` と `package-lock.json` の `name` は `ai-eng-blog` です。
-- Access、LOADER、AI、メール、独自 DNS、有料 CI は追加していません。フォントは OS 標準で、外部の Web フォントは読み込みません（2026-10-31 に Google Fonts の読み込みを外しました）。画像変換は無効です。
+- Access、LOADER、AI、メール、独自 DNS は追加していません。CI は `.github/workflows/check.yml` の GitHub Actions だけで、有料の CI は使いません（public リポジトリの標準の GitHub-hosted runner は無料で使えます。https://docs.github.com/en/billing/concepts/product-billing/github-actions 、2026-11-14 確認）。フォントは OS 標準で、外部の Web フォントは読み込みません（2026-10-31 に Google Fonts の読み込みを外しました）。画像変換は無効です。
 - ローカルでのビルド、型チェック、テスト（`npm test`）、`wrangler deploy --dry-run`、`wrangler dev --local` と Playwright での画面の確認は、2026-10-31 に通っています（VERIFICATION.md の「2026-10-31 の追記」）。
 
 [OWNER_TASKS.md](./OWNER_TASKS.md) の「ユーザーにしかできないこと」の1が済めば、deploy は GitHub への push から行われる見込みです。今回の `Unauthorized` がその経路でも起きるかは、まだ確かめていません。

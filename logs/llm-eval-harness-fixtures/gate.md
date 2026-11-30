@@ -2,6 +2,9 @@
 
 > 2026-11-11 追記: `target_query` を決め、G10 を OK に変えた。この下で G10 を NG、`target_query` を null と書いている箇所は、この追記より前の状態。残る NG は G07 と、まだ点検を受けていない G11。
 
+> 2026-11-15 追記（#87）。G07 も 2026-11-14 に #31 で判定し直して OK になった。今は NG は無い。残るのはまだ点検を受けていない G11（別の AI による点検）だけ。今の数と判断は下の「集計」と「結論」にある。
+> 2026-11-24 追記: check-article.py の確定項目（C25 1か所、C17 0か所、OUTPUT）を直し、`check-article.py --all` で確定 0 を確認した。直したのは文章だけでコードとコマンドは同じなので、実行ログと `verified_at` はそのまま使える。C16/C28 の候補は全部読んで判定を `lint/judgments.md` の「2026-11-24 の再判定」に書いた。G10 はこの追記より前の判定のまま。キーワード選定の仕組みの整備は #83 で扱う予定。G11（別の AI による点検）は依然として未実施のため、`status: draft` を維持する。
+
 
 判定日: 2026-11-10（3版目。レビューで見つかった誤り5件を直したあとの判定）。原稿: `content/articles/llm-eval-harness-fixtures.md`（344行。行番号はすべてこの版で、`cat -n` で読み直して書いた）。2026-11-02 の判定で直す前の版を判定したときの行番号の誤り（G04 の `needs_api_key`、G05 の frontmatter、G01 の `✅ クリーン`）も、この版で直した。
 
@@ -20,8 +23,8 @@
 
 | # | 条件 | 確かめ方と記録先 | 判定 | 根拠 |
 |---|---|---|---|---|
-| G01 | `ai-smell-lint.py` の FATAL が0件。frontmatter の行で出た `📎mention` は use として扱う。warn は1件ずつ判断した | `lint/ai-smell.txt`、`lint/judgments.md` | OK | guides/03「引用（mention）と使用（use）の区別」と「lint との関係」を読んで判定。2026-11-10 の実行で `lint/ai-smell.txt` 3行目 `✅ クリーン`、4行目 `use 0件 / 📎mention 0件`、5行目 `✅ 致命なし`、10行目 `exit=0`（1行目は空行）。frontmatter（1〜50行目）の mention も0件。warn 0件。コードフェンスは24行（`grep -c '^```'`）で、対応はずれていない（`lint/judgments.md`） |
-| G02 | `writing-lint.py` の判定行で FATAL と DENSITY超過がどちらも 0。SHOULD、WATCH、INFO は1件ずつ判断した。個人名は G09 で確かめる | `lint/writing-lint.txt`、`lint/judgments.md` | OK | guides/09 §2 と guides/08 の密度基準総表を読んで判定。2026-11-10 の実行で `lint/writing-lint.txt` 1行目 `344行/145文`、21行目 `### 判定: FATAL 0 / DENSITY超過 0 / SHOULD 0`、23行目 `exit=0`。DENSITY の10カウンタはすべて0回で、上限は guides/08 の標準の列と一致。WATCH の節なし、SHOULD 0件、INFO 0件 |
+| G01 | `ai-smell-lint.py` の FATAL が0件。frontmatter の行で出た `📎mention` は use として扱う。warn は1件ずつ判断した | `lint/ai-smell.txt`、`lint/judgments.md` | OK | guides/03「引用（mention）と使用（use）の区別」と「lint との関係」を読んで判定。2026-11-10 の実行で `lint/ai-smell.txt` 3行目 `✅ クリーン`、4行目 `use 0件 / 📎mention 0件`、5行目 `✅ 致命なし`、10行目 `exit=0`（1行目は空行）。frontmatter（1〜50行目）の mention も0件。warn 0件。コードフェンスは24行（`grep -c '^```'`）で、対応はずれていない（`lint/judgments.md`）。2026-11-15 にタイトルを直したあとの版でもう一度実行し、同じ結果だった（`✅ クリーン`、`use 0件 / 📎mention 0件`、`✅ 致命なし`、FATAL 0、warn 0件、exit 0）。`lint/ai-smell.txt` は書き換えていない |
+| G02 | `writing-lint.py` の判定行で FATAL と DENSITY超過がどちらも 0。SHOULD、WATCH、INFO は1件ずつ判断した。個人名は G09 で確かめる | `lint/writing-lint.txt`、`lint/judgments.md` | OK | guides/09 §2 と guides/08 の密度基準総表を読んで判定。2026-11-10 の実行で `lint/writing-lint.txt` 1行目 `344行/145文`（この数はコミット 4bff6ac の版の `lint/writing-lint.txt` のもの。今の `lint/writing-lint.txt` の1行目は `342行/143文`）、21行目 `### 判定: FATAL 0 / DENSITY超過 0 / SHOULD 0`、23行目 `exit=0`。DENSITY の10カウンタはすべて0回で、上限は guides/08 の標準の列と一致。WATCH の節なし、SHOULD 0件、INFO 0件。2026-11-15 にタイトルを直したあとの版でもう一度実行し、同じ結果だった（`### 判定: FATAL 0 / DENSITY超過 0 / SHOULD 0`、DENSITY の10カウンタはすべて0回、INFO 0件、exit 0）。この実行の1行目も `342行/143文` だった。`lint/writing-lint.txt` は書き換えていない |
 | G03 | 下の B の全項目を満たす | `gate.md` | OK | B は C01〜C38 がすべて OK、C39（任意）は「あり」 |
 | G04 | 記事のコードを記事の形のまま実際に動かし、ログがある。API を呼ぶ記事で `ANTHROPIC_API_KEY` が無いときは不合格 | `code/`、`run/` | OK | `lint/check-code-and-outputs.txt`（2026-11-10 の実行で ALL OK、exit=0）: 記事のコード6つ（`package.json`、`graders.ts`、`cases.ts`、`answers.ts`、`run-eval.ts`、`compare.ts`）が `code/` と1文字も違わない。作業フォルダの形（87〜95行目）も `code/` のファイル一覧と同じ。2026-11-10 に `code/extra/run-all.sh` で記事の手順（`mkdir llm-eval`、`cd llm-eval`）から実行し直し、`run/02.log`（`node run-eval.ts; echo "終了コード: $?"`）と `run/03.log`（`node compare.ts`）の出力は、記事の実行結果2つと1文字も違わない。`run/02.log` の `exit=0` は末尾の `echo` のもので、`node` の終了コード 1 は出力の `終了コード: 1` に出ている（`code/README.md`）。node v22.22.0 / npm 10.9.4。型は `run/07.log`（tsc 7.0.2、exit=0）、外へ出ないことは `run/08.log`。API は呼ばない（`needs_api_key: false`、46行目）。作業場所は一時フォルダで、実行後に消した |
 | G05 | 断定した事実すべてに一次情報の出典があり、本文に出ている。料金の目安がある。`cost_estimate`、`run_environment`、`verified_at` が埋まり、ログと一致する | 原稿の出典の表、`sources.md`、frontmatter | OK | 本文 327〜342行目に出典の表（10件、題名、URL、確認日。出典2と出典5は 2026-11-10 に読み直した日、ほかは 2026-11-02。329行目にもそう書いた）。断定した文は（出典n）で表を引く（70、74、76、97、155、163、205、249、269、277、281、304、310行目）。74行目は出典2（v22 の文書）の範囲に合わせて「Node.js 22 系で…22.18.0 以降」とした。163行目は出典5の `test()` の戻り値を引く。文ごとの対応と、実行ログを根拠にした文（247行目は `run/11.log`、277行目は `run/05.log` と `run/09.log`）は `sources.md`。料金は 306〜310行目で、記事のコードは API を呼ばないので無料、モデルに回答を作らせると1件ごとにリクエストが増え、Claude Haiku 5.5 は100万トークンで入力 0.10 ドル、出力 0.50 ドル（10万トークン以下のプロンプト、出典10）。モデルを呼ぶ操作は実行していないので「無料」とは書かず、金額も計っていないと書いた。frontmatter 42行目の `cost_estimate`（本文と同じ内容）、43行目の `run_environment: "Node.js 22.22.0、npm 10.9.4、依存パッケージなし、Linux x86_64（型の確認は TypeScript 7.0.2）"`（`run/*.log` の見出し `node: v22.22.0 / npm: 10.9.4`、`run/07.log` の `Version 7.0.2`、`run/10.log` の `Linux x86_64` と一致）、44行目の `verified_at: "2026-11-10"`（`run/` の全ログの日付 2026-11-10） |
@@ -29,14 +32,14 @@
 | G07 | 講座の前後リンクと、既存記事が3本以上なら関連記事への内部リンク。リンク先は公開済みか先に予約済み | `gate.md` | OK | 2026-11-14 に #31 で判定し直した。公開の順（`content/plan.md` の「公開の順番」）で26番。本文の内部リンクは2件で、リンク先はすべて自分より前の順番: 321行目 `/posts/zod-validate-llm-json-output`（7番）、58行目 `/posts/mcp-connection-closed-fix`（25番）。後の順番の記事・原稿の無い記事への本文リンクは0件（リンク数えの台本で `LINKS_TO_LATER=0 LINKS_TO_MISSING=0`）。frontmatter は `prev: mcp-connection-closed-fix`、`next: llm-as-a-judge-claude` のまま。次の記事への本文リンクは外した。 |
 | G08 | 本文の最後の段落が「AI 支援で執筆」の決まった表記 | 原稿の末尾 | OK | 344行目「AI 支援で執筆しました。コードは 2026-11-10 に実際に実行して確認しています。」。日付は `run/` のログの日付と `verified_at` と同じ |
 | G09 | 原稿、ログ、frontmatter に秘密情報が無い。原稿に個人名が無い | `gate.md` | OK | 秘密情報: 2026-11-10 に原稿と `logs/llm-eval-harness-fixtures/`（この gate.md を除く）に `sk-ant`、`api_key=`、`password`、`secret`、`token`、`/tmp`、`/home/`、`/root`、`scratchpad`、`ANTHROPIC` を `grep -rniE` でかけた。該当は、原稿70行目の社名「Anthropic」、`selection.md` の環境変数の名前と `unset` の記録（11、13行目）と記事の slug の「tiktoken」（24行目）、`sources.md` 18行目の料金の表の「tokens」だけ。値としての API キーやトークンは0件（コードはキーを使わない）。`run/` のログのパスは `<work>`、`<code>`、`<logs>` に置き換えてあり、`/tmp`、`/home/` などは0件。個人名: git のコミット作者名とメールアドレス（Claude 以外の全員分。名前の各語とメールのローカル部。ドメインの語は除いた）、ユーザーの GitHub アカウント名、CLAUDE.md の人格設定の人名（漢字の姓・名、英字の姓・名）を1語ずつ `grep -rniI -F` で原稿と `logs/llm-eval-harness-fixtures/`（この gate.md を除く）にかけ、10語とも0件 |
-| G10 | `target_query` が `keywords/*.csv` の行のキーワードと一致する。CSV が無い、または null なら不合格 | `selection.md` | OK | `selection.md` の「2026-11-11 追記」。`target_query` は `keywords/google-suggest-llm-eval.csv` の `suggestion` の列に一致する行が1つある（2026-11-11 にスクリプトで確認）。ラッコの CSV は無く、サジェストの CSV で選んだ |
+| G10 | `target_query` が `keywords/*.csv` の行のキーワードと一致する。CSV が無い、または null なら不合格 | `selection.md` | OK | `selection.md` の「2026-11-15 追記」。`target_query` は `keywords/LLM 評価.csv`（ラッコの書き出し）の「キーワード」の列に一致する行が1つある（2026-11-15 にスクリプトで確認）。以前はサジェストの CSV の語だった（「2026-11-11 追記」） |
 
 ## B. checklist.md の全項目（原文のまま）
 
 | # | 区分 | 項目 | 判定 | 根拠 |
 |---|---|---|---|---|
-| C01 | 設計（→ 01-seo-for-dev-blogs.md） | 「誰の、どんな検索に答える記事か」が1行で言える | OK | guides/01 冒頭の原則と §1。`brief.md` の C01 の1行（LLM を組み込んだアプリを作り始めた人が、回答の良し悪しを数字で確かめたくて自動採点の方法を検索したときに、3つの採点方法のコードと使い分けを答える）。検索語そのものは G10 のとおり未確定 |
-| C02 | 設計（→ 01-seo-for-dev-blogs.md） | タイトルにキーワードが含まれ、具体的（「徹底解説」「完全ガイド」を使っていない） | OK | guides/01 §3「タイトルの作り方」。2行目「LLM の回答を自動で採点する仕組みを作る【完全一致、部分一致、正規表現】」。「LLM」「自動で採点」を左寄せで入れ、方法の3つを【】に具体的に書いた。講座のキーワード「LLM 評価」の「評価」はタイトルに無く、tags と main_keyword（5〜6行目）に入れた。検索語が CSV で決まったら見直す（G10）。「徹底解説」「完全ガイド」は0件（`prose-check.txt` の PAT） |
+| C01 | 設計（→ 01-seo-for-dev-blogs.md） | 「誰の、どんな検索に答える記事か」が1行で言える | OK | guides/01 冒頭の原則と §1。`brief.md` の C01 の1行（LLM を組み込んだアプリを作り始めた人が、回答の良し悪しを数字で確かめたくて自動採点の方法を検索したときに、3つの採点方法のコードと使い分けを答える）。2026-11-15 に `target_query` が G10 のとおり CSV の行で決まった（`selection.md` の「2026-11-15 追記」）。この1行は検索語と合っている |
+| C02 | 設計（→ 01-seo-for-dev-blogs.md） | タイトルにキーワードが含まれ、具体的（「徹底解説」「完全ガイド」を使っていない） | OK | guides/01 §3「タイトルの作り方」。2行目「LLM の回答を自動で評価する仕組みを作る【完全一致、部分一致、正規表現で採点】」。検索語 `llm 自動 評価` の「LLM」「自動」「評価」を左寄せで入れ、方法の3つを【】に具体的に書いた（2026-11-15 に、検索語が決まったのでタイトルの「採点」を「評価」に替え、「採点」は【】へ移した）。「徹底解説」「完全ガイド」は0件（`prose-check.txt` の PAT）。 |
 | C03 | 設計（→ 01-seo-for-dev-blogs.md） | リード文の3行で「何が解決するか」が伝わる | OK | guides/01 §3「リード文が最重要」、guides/02 タイプ1 のリード。52行目の3文で、回答を目で読み直す手間（問題）、3つの方法で採点するプログラム（作るもの）、基準を下回ると終了コード 1 で実行1回で気づける（解決すること）を示した |
 | C04 | 設計（→ 01-seo-for-dev-blogs.md） | 検索意図のタイプ（やり方/エラー/比較/概念）に構成が合っている | OK | guides/01 §1 の表でやり方に合うのはチュートリアル。guides/02 タイプ1 と照合した（`brief.md` の表）。リード（52〜58行目、完成形、対象読者、書き写す量）→ 前提・環境（72行目）→ 手順（108、165、222行目）→ 動作確認（257〜269行目の実行結果）→ 次にやれることと関連記事（312〜325行目）。各手順に「なぜそうするか」を書いた |
 | C05 | 構成（→ 02-article-structures.md） | 結論先行になっている（答え → 理由 → 詳細） | OK | guides/02 共通の原則1。最初の H2（60行目）は見出しが結論（採点の方法は答えの形で決まる）で、答えの形 → 方法の表（64〜68行目）を先に置いた。理由（70行目、出典1）と詳細のコードは後 |
@@ -77,15 +80,17 @@
 
 ## 集計
 
-- A: OK 8 / NG 2（G07、G10）（全10項目）
+> 2026-11-15 追記（#87）。集計と結論を、表の G07 と G10 の行（どちらも OK）に合わせて書き直した。前は A を「OK 8 / NG 2（G07、G10）」、結論の G10 を「CSV 待ち」、G07 をリンク先が公開も予約もされていないと書いていた。表の判定は変えていない。
+
+- A: OK 10 / NG 0（全10項目）
 - B: OK 38 / NG 0 / 任意・あり 1（全39項目）
 
 ## 結論
 
-G07 と G10 が NG なので、`status: draft` のまま止める。
+NG は無い。G11（別の AI による点検）をまだ受けていないので `status: draft` のまま止める。
 
-- G10: `keywords/` に CSV が届いていない（CSV 待ち）。`target_query` は null で、値は作っていない。
-- G07: 前後と関連のリンク先（`mcp-connection-closed-fix`、`llm-as-a-judge-claude`、`zod-validate-llm-json-output`）が、どれも公開も予約もされていない。前の記事と関連の記事が先に予約され、次の記事の原稿ができて予約されるまで、この記事は公開できない。次の記事 `llm-as-a-judge-claude` は API を呼ぶ記事（`content/plan.md` でキー不要 ×）なので、`ANTHROPIC_API_KEY` が入るまで原稿もできない（2026-11-10 の確認でも `unset`）。
+- G10 は `target_query` が確定して OK。ラッコの CSV の行と一致する（表の G10 の行）。
+- G07 は 2026-11-14 に #31 で判定し直して OK（表の G07 の行）。
 
 ## 3版目（2026-11-10）で直したもの
 
@@ -98,3 +103,9 @@ G07 と G10 が NG なので、`status: draft` のまま止める。
 5. 74行目「Node.js 22.18.0 以上」を、出典2の範囲に合わせて「Node.js 22 系で…22.18.0 以降」に限った。
 
 EmDash への投稿と git のコミットはしていない（執筆するエージェントの担当外）。
+
+## 機械で読む合否
+
+2026-11-27 に、この上の表と日付つきの追記を読んで写した今の判定（`npm run gate:list` が読む。#44）。表や追記で判定を変えたら、この行も同じ commit で直す。
+
+gate: G01=OK G02=OK G03=OK G04=OK G05=OK G06=OK G07=OK G08=OK G09=OK G10=OK G11=未判定

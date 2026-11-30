@@ -1,6 +1,7 @@
 # gate: mcp-server-typescript-stdio
 
 > 2026-11-11 追記: `target_query` を決め、G10 を OK に変えた。この下で G10 を NG、`target_query` を null と書いている箇所は、この追記より前の状態。残る NG は G07 と、まだ点検を受けていない G11。
+> 2026-11-24 追記: check-article.py の確定項目（C25 1か所、C17 11か所、OUTPUT）を直し、`check-article.py --all` で確定 0 を確認した。直したのは文章だけでコードとコマンドは同じなので、実行ログと `verified_at` はそのまま使える。C16/C28 の候補は全部読んで判定を `lint/judgments.md` の「2026-11-24 の再判定」に書いた。G10 はこの追記より前の判定のまま。キーワード選定の仕組みの整備は #83 で扱う予定。G11（別の AI による点検）は依然として未実施のため、`status: draft` を維持する。
 
 
 判定日: 2026-10-31（敵対レビュー `review-pilot-0d648ef` を受けた全項目の再判定）。原稿: `content/articles/mcp-server-typescript-stdio.md`（426行。行番号はすべてこの版）。
@@ -108,3 +109,9 @@ G10 が NG なので、`status: draft` のまま止める。CSV が届いて、`
 | `cost_estimate`、`run_environment`、`verified_at` を埋め、スキルにも入れる | 正しい（`posts` にフィールドがある。README「記事の任意フィールド」） | 57〜59行目。スキルの記事の必須条件、frontmatter の表、G05 に入れた |
 | gate.md の誤った根拠（G04 の run/09、G04 の行番号、G09 の grep 一覧、C03 の文の数）、judgments.md:35 の render.py | 正しい（G04、G09、C03 の行に、誤っていた点を書いた。render.py は履歴にも無い） | 根拠を書き直した。出力の一致は `lint/check-code-and-outputs.py` で確かめる形にした |
 | キーワード: CSV が無いのに target_query を作った | 正しい。スキル手順1-1 と `target_query` の決まりに反する | `target_query: null`。スキルに G10 を足し、CSV 待ちを明示のブロッカーにした（上の結論） |
+
+## 機械で読む合否
+
+2026-11-27 に、この上の表と日付つきの追記を読んで写した今の判定（`npm run gate:list` が読む。#44）。表や追記で判定を変えたら、この行も同じ commit で直す。
+
+gate: G01=OK G02=OK G03=OK G04=OK G05=OK G06=OK G07=OK G08=OK G09=OK G10=OK G11=未判定

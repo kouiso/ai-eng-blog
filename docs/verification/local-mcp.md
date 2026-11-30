@@ -1,4 +1,31 @@
-# ローカルでの EmDash MCP 検証（2026-10-31）
+# ローカルでの EmDash MCP 検証（2026-10-31。1.5.0 での再確認は 2026-11-14）
+
+## 1.5.0 での再確認（2026-11-14）
+
+結論: EmDash 1.5.0 でも、下の「呼び出しの記録」の作成・予約・cron での公開は同じように通った。加えて、原稿30本の Markdown 文字列を `content_create` の `data.content` にそのまま渡して、次を確かめた。以降、Markdown の変換については 1.5.0 の結果を正とする（下の「呼び出しの記録」は 1.3.1 のときのもので、変換結果の記述は 1.3.1 の時点のもの）。
+
+- GFM のパイプの表は、`table` のブロックに変換される。原稿の表69個が、公開ページで `<table>` 69個になった（30本とも原稿の表の数と一致）。
+- 表のセルの中のインラインコードは `<code>` で出る（151セルとも）。
+- 文字にインラインコードを含むリンク（`[`claude -p`](/posts/...)`）は、`<a><code>…</code></a>` で出る（2か所）。
+- 語の途中の `_` は斜体にならず、文字のまま残る。1.4.0 で `em` になった19 span が、1.5.0 では0になった。本文の `_` は原稿85個、描画85個で、30本とも一致した。#66 の「10本で17か所」とは数える単位が違う（17は文章の中の場所、19は変換結果の span。記事は同じ10本）。詳しくは emdash-version.md にある。
+- 1つの改行はソフトな改行になる。段落、リスト項目、見出し、セル、コードブロックの文字列が原稿と全ブロックで一致し、行がつながったり崩れたりした箇所は0、`<br>` も0だった。
+- 表のセルの中の裸の URL は、リンクにならずそのままの文字で出る（自動リンクにしない。#76）。
+
+作成・予約・cron での公開は、新しいローカル DB（`wrangler dev --local --persist-to <新しいスクラッチ>`）で 1.5.0 に対して再実行した。トークンなしの `tools/list` は 401、`tools/list` は 72 ツール、`content_create` は `draft`、`content_schedule` のあとは詳細ページが 404、`content_publish` で 200、45 秒後に予約した記事は `/cdn-cgi/local/scheduled` を呼ぶと `published` になり、`publishedAt` は予約時刻と同じだった。ポートは 8787 が使用中だったので 8767 を使った。トークンはローカル DB の中だけで使い、DB ごと消した。確かめた手順と数字は [docs/decisions/emdash-version.md](../decisions/emdash-version.md) の「EmDash を 1.5.0 に上げる（2026-11-14）」にある。
+
+## 予約の前の描画の確認（render-check、2026-11-27）
+
+write-article の手順10の1で、予約の前に原稿をローカルの下書きで描画して確かめる手順。`scripts/render-check.mjs` は原稿をローカル DB に作り（あれば中身を差し替え）、ローカル DB の中で公開して `/posts/<slug>` の HTML を読む。下書きの描画を読む口が無いため、公開してから読む。本番に向けると記事が公開されてしまうので、スクリプトは localhost、127.0.0.1、[::1] 以外の URL を拒む。
+
+1. `npm run build` のあと、新しいスクラッチのフォルダを `--persist-to` に渡して `npx wrangler dev --local --port 8787 --persist-to <スクラッチ> --var EMDASH_SITE_URL:http://localhost:8787` を起動する。`EMDASH_SITE_URL` を上書きしないと、パスキーの relying party が本番のホスト名になり、セットアップのパスキーの登録が `Security error` で失敗する。管理画面は `http://localhost:8787` で開く（127.0.0.1 は IP アドレスなのでパスキーに使えない）。
+2. 下の「手順」の3と4と同じく、Playwright で管理者をパスキー（WebAuthn の仮想認証器）で作り、Settings → API Tokens でトークンを作る。スコープは Content Read、Content Write、Schema Read、Taxonomies Manage（講座のタグの term を作るため）。値は作成の応答にだけ出る。
+3. `EMDASH_TOKEN=<そのトークン> node scripts/render-check.mjs <slug>`（全部なら `--all`）を流す。1本ごとに `[OK]` か `[FAIL]` と、表の数、コードとリンクを含むセルの数、記号の残り、URL だけのセルのリンクの数を出し、1本でも落ちたら終了コード 1。1本が MCP のエラーなどで落ちても、残りの記事は続けて確かめる。
+3b. 続けて `node scripts/wrap-check.mjs <slug>`（全部なら `--all`）を流す。Playwright の Chromium で幅 1440px と 390px の記事ページを開き、表の番号・日付・バージョンだけのセルと、文の中の日付・数字の並び（`src/utils/table-cell.ts` が目印を付けたもの）が1行に収まっているか、ページ全体が横にはみ出していないか、本文の中に中身が切れて見えない箱（`overflow-x: hidden` など）が無いかを測る。HTML の形だけを見る render-check では、CSS の変更で日付が折れても気づけないため。ブラウザが無ければ `npx playwright install chromium` で入れる。
+4. 終わったら wrangler を止め、スクラッチのフォルダ（ローカル DB とトークン）を消す。
+
+2026-11-27 に develop（835426e）の原稿30本で流した結果: render-check は30本とも `[OK]`。表は原稿69個・描画69個、コードを含むセルは151、原稿にリンクを含むセルは0、記号の残りは0、URL だけのセルは334個すべてが別タブで開くリンク（#76）。wrap-check は30本 × 2つの幅の60回とも `[OK]`（番号・日付のセル751個と並び28個が、両方の幅で1行。はみ出し0）。`src/pages/posts/[slug].astro` の `markTableCells` を外して描画すると render-check が30本とも `[FAIL]`（URL のセルがリンクにならない334件）に、表のセルの `white-space: nowrap` を外して描画すると wrap-check が60回とも `[FAIL]`（折れた番号・日付のセル668件と並び10件。1440 でも30本とも）になることも確かめた（外したのは確かめのためだけで、コミットしていない）。2026-11-28 に足した確かめ: 原稿で `[URL](URL)` か `<URL>` と書いたセルは、#98 の目印が重なって `<a>` の中に `<a>` が入り、見えるリンクが別タブで開かなかった。`linkifyUrlTableCells` を直し、render-check はこの入れ子を落とす（`test/fixtures/render-check/` に直す前と後の実際の描画を置いた）。表に `overflow-x: hidden` を掛けて描画すると、wrap-check は 390px で表が切れた箱37個を落とす。
+
+以下は 2026-10-31 に EmDash 1.3.1 で確かめた記録。
 
 結論: Claude は EmDash 1.3.1 内蔵の MCP（`/_emdash/api/mcp`）で、下書き作成、予約、公開、`/posts` への掲載、リビジョンでの差し戻しまでを JSON-RPC over HTTP で操作できた。予約公開も MCP で使える。予約時刻を過ぎた記事は、scheduled handler（Cron Trigger）が動いた時点で公開された。ただしローカルでは cron は自動では走らず、handler を手で起動して確かめた。
 

@@ -7,9 +7,11 @@ import {
 } from "emdash";
 import { Image, PortableText } from "emdash/ui";
 import Base from "../../layouts/Base.astro";
+import CodeBlock from "../../components/CodeBlock.astro";
 import { courseStepForTags, formatDateJa } from "../../utils/course";
 import { resolveStarterSiteIdentity } from "../../utils/site-identity";
 import { getSiteOrigin } from "../../utils/site-origin";
+import { markTableCells } from "../../utils/table-cell";
 import { buildToc } from "../../utils/toc";
 
 const slug = decodeSlug(Astro.params.slug);
@@ -133,6 +135,23 @@ const articleMeta = {
 			}
 
 			{
+				toc.length > 0 && (
+					<details class="toc toc--inline" data-toc-inline>
+						<summary class="toc__title">目次</summary>
+						<nav aria-label="目次" data-toc>
+							<ol class="toc__list">
+								{toc.map((item) => (
+									<li>
+										<a href={`#${item.id}`}>{item.text}</a>
+									</li>
+								))}
+							</ol>
+						</nav>
+					</details>
+				)
+			}
+
+			{
 				post.data.featured_image && (
 					<div class="article__image" {...post.edit.featured_image}>
 						<Image image={post.data.featured_image} />
@@ -141,8 +160,9 @@ const articleMeta = {
 			}
 
 			<div class="prose" data-prose>
-				<PortableText value={post.data.content} />
+				<PortableText value={markTableCells(post.data.content)} components={{ type: { code: CodeBlock } }} />
 			</div>
+			<p class="visually-hidden" role="status" aria-live="polite" data-copy-status></p>
 
 			{
 				tags.length > 0 && (
@@ -179,7 +199,7 @@ const articleMeta = {
 		<aside class="article-aside">
 			{
 				toc.length > 0 && (
-					<nav class="card toc" aria-label="目次" data-toc>
+					<nav class="card toc toc--aside" aria-label="目次" data-toc>
 						<p class="toc__title">目次</p>
 						<ol class="toc__list">
 							{toc.map((item) => (
@@ -214,14 +234,107 @@ const articleMeta = {
 			if (!headings[i].id) {
 				headings[i].id = expected;
 			} else if (headings[i].id !== expected) {
-				var link = document.querySelector('[data-toc] a[href="#' + expected + '"]');
-				if (link) link.setAttribute("href", "#" + headings[i].id);
+				// 目次は狭い画面用（本文の前）と広い画面用（横の欄）の2つあるので、両方のリンクを合わせる
+				var links = document.querySelectorAll('[data-toc] a[href="#' + expected + '"]');
+				for (var j = 0; j < links.length; j++) links[j].setAttribute("href", "#" + headings[i].id);
 			}
 		}
 	})();
 </script>
 
+<script is:inline>
+	// コードブロックのコピーのボタン（src/components/CodeBlock.astro、#28）。JS が動くときだけボタンを出す。
+	// 写すのは code 要素の文字そのもの。写せたか・写せなかったかは、ボタンの文字と読み上げ（role="status"）で伝える
+	(function () {
+		var status = document.querySelector("[data-copy-status]");
+		var buttons = document.querySelectorAll("[data-copy-code]");
+		// 読み上げの文を入れるたびに番号を進める。あとで消すとき、自分が入れた文のままか（新しい文に変わっていないか）を見分ける
+		var announceSeq = 0;
+		function announce(text) {
+			if (!status) return 0;
+			var seq = ++announceSeq;
+			// 同じ文をもう一度入れても読み上げられるように、一度空にしてから入れる
+			status.textContent = "";
+			setTimeout(function () {
+				status.textContent = text;
+			}, 50);
+			return seq;
+		}
+		function clearAnnounce(seq) {
+			// ボタンの文字が戻るときに読み上げの文も消す（あとで読み上げの画面を読む人に、古い文を残さない）。
+			// 2秒のうちに別のボタンが新しい文を入れていたら消さない
+			if (status && seq === announceSeq) status.textContent = "";
+		}
+		function fallbackCopy(text) {
+			// 写すために一時の textarea へフォーカスが移るので、終わったら押したボタンへ戻す
+			var previous = document.activeElement;
+			var area = document.createElement("textarea");
+			area.value = text;
+			area.setAttribute("readonly", "");
+			area.style.position = "fixed";
+			area.style.opacity = "0";
+			document.body.appendChild(area);
+			area.select();
+			var ok = false;
+			try {
+				ok = document.execCommand("copy");
+			} catch (e) {
+				ok = false;
+			}
+			document.body.removeChild(area);
+			if (previous && typeof previous.focus === "function") previous.focus();
+			return ok;
+		}
+		function copy(text) {
+			if (navigator.clipboard && window.isSecureContext) {
+				return navigator.clipboard.writeText(text).then(
+					function () {
+						return true;
+					},
+					function () {
+						return fallbackCopy(text);
+					},
+				);
+			}
+			return Promise.resolve(fallbackCopy(text));
+		}
+		for (var i = 0; i < buttons.length; i++) {
+			(function (button) {
+				var block = button.closest("[data-code-block]");
+				var code = block && block.querySelector("pre code");
+				if (!code) return;
+				var timer = null;
+				button.hidden = false;
+				button.addEventListener("click", function () {
+					copy(code.textContent || "").then(function (ok) {
+						button.textContent = ok ? "コピーしました" : "コピーできませんでした";
+						button.dataset.state = ok ? "done" : "failed";
+						var seq = announce(ok ? "コードをコピーしました" : "コピーできませんでした。コードを選んで写してください");
+						clearTimeout(timer);
+						timer = setTimeout(function () {
+							button.textContent = "コピー";
+							delete button.dataset.state;
+							clearAnnounce(seq);
+						}, 2000);
+					});
+				});
+			})(buttons[i]);
+		}
+	})();
+</script>
+
 <style>
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+		border: 0;
+	}
 	.article-layout {
 		padding-top: clamp(24px, 6vw, 40px);
 		padding-bottom: clamp(48px, 9vw, 72px);
@@ -288,10 +401,37 @@ const articleMeta = {
 		flex-direction: column;
 		gap: 16px;
 	}
-	@media (min-width: 900px) {
+
+	/* 本文（560px）と横の欄（280px）と間（40px）が並ぶ幅（880px + 左右の余白 48px）からは横に並べる。
+	   それより狭いと横の欄は本文の後ろに回るので、目次は本文の前に折りたたんだ形（.toc--inline）で出す。
+	   折り返しを幅の media query に合わせて決め、スクロールバーの幅で2つの目次が両方消える幅を作らない */
+	@media (min-width: 928px) {
+		.article-layout {
+			flex-wrap: nowrap;
+		}
 		.article-aside {
 			position: sticky;
 			top: 24px;
+		}
+		.toc--inline {
+			display: none;
+		}
+	}
+	@media (max-width: 927.98px) {
+		.toc--aside {
+			display: none;
+		}
+	}
+	/* 印刷では、閉じた details の中身が出ないので、今までどおり横の欄の目次（項目の一覧）を出す */
+	@media print {
+		.prose :global(.code-block__copy) {
+			display: none;
+		}
+		.toc--inline {
+			display: none;
+		}
+		.toc--aside {
+			display: block;
 		}
 	}
 	.toc {
@@ -300,6 +440,18 @@ const articleMeta = {
 	.toc__title {
 		margin: 0 0 8px;
 		font-weight: 700;
+	}
+	.toc--inline {
+		padding: 12px 16px;
+		border: 1px solid var(--line);
+		border-radius: 8px;
+	}
+	.toc--inline .toc__title {
+		margin: 0;
+		cursor: pointer;
+	}
+	.toc--inline[open] .toc__title {
+		margin-bottom: 8px;
 	}
 	.toc__list {
 		margin: 0;
@@ -400,12 +552,40 @@ const articleMeta = {
 		overflow-x: auto;
 		border-collapse: collapse;
 		font-size: 14px;
+		overflow-wrap: normal;
+	}
+	/* 表の中で途中で折れてよいのは URL だけ（リンクと、markNumericTableCells が textAlign: "justify" を付けた URL のセル） */
+	.prose :global(td a),
+	.prose :global(th a),
+	.prose :global(td[style*="text-align: justify"]) {
+		overflow-wrap: anywhere;
 	}
 	.prose :global(th),
 	.prose :global(td) {
 		border: 1px solid var(--line);
 		padding: 8px 12px;
 		text-align: left;
+	}
+	/* 見出しの行は折らない。本文のセルは英単語・識別子の途中では折らず（日本語は文字の間で折れる）、
+	   表が枠に収まらないときは .emdash-table-wrapper の中で横にスクロールする */
+	.prose :global(th) {
+		white-space: nowrap;
+	}
+	.prose :global(td) {
+		min-width: 8ch;
+		overflow-wrap: normal;
+	}
+	/* 番号・日付・バージョンのセル（markNumericTableCells が textAlign: "left" を付けたもの）は
+	   2026-10-31 のハイフンで折らず、下限も付けない。表が枠より広いときは表が横にスクロールする */
+	.prose :global(td[style*="text-align: left"]) {
+		white-space: nowrap;
+		min-width: 0;
+	}
+	/* 文と混ざったセルの中の日付・数字の並びは、markBreakableNumberRuns が underline の目印で
+	   包んだもの。目印に使う線は消して、その並びだけ折れないようにする（原稿の文字は変えない） */
+	.prose :global(td u) {
+		text-decoration: none;
+		white-space: nowrap;
 	}
 	.prose :global(img) {
 		border-radius: 8px;

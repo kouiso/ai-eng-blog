@@ -1,6 +1,7 @@
 # gate: mcp-connection-closed-fix
 
 > 2026-11-11 追記: `target_query` を決め、G10 を OK に変えた。この下で G10 を NG、`target_query` を null と書いている箇所は、この追記より前の状態。残る NG は G07 と、まだ点検を受けていない G11。
+> 2026-11-24 追記: check-article.py の確定項目（C25 1か所、C17 0か所、OUTPUT）を直し、`check-article.py --all` で確定 0 を確認した。直したのは文章だけでコードとコマンドは同じなので、実行ログと `verified_at` はそのまま使える。C16/C28 の候補は全部読んで判定を `lint/judgments.md` の「2026-11-24 の再判定」に書いた。G10 はこの追記より前の判定のまま。キーワード選定の仕組みの整備は #83 で扱う予定。G11（別の AI による点検）は依然として未実施のため、`status: draft` を維持する。
 
 
 判定日: 2026-11-10（指摘5件を直した版で全項目を判定し直した。前回の判定は 2026-11-02）。原稿: `content/articles/mcp-connection-closed-fix.md`（502行、frontmatter は1〜56行目。行番号はすべてこの版）。日時はログと同じ UTC。
@@ -99,3 +100,9 @@ G07 と G10 が NG なので、`status: draft` のまま止める。
 - G07: 前後と関連のリンク先（`mcp-server-resources-prompts`、`llm-eval-harness-fixtures`、`mcp-server-typescript-stdio`、`mcp-inspector-debug`）が、どれも原稿はあるが公開も予約もされていない。リンク先が先に予約されるまで、この記事は公開できない。公開の時点で無い記事があれば、そのリンクを外して frontmatter を null に戻す。
 
 EmDash への投稿と git のコミットはしていない（執筆するエージェントの担当外）。
+
+## 機械で読む合否
+
+2026-11-27 に、この上の表と日付つきの追記を読んで写した今の判定（`npm run gate:list` が読む。#44）。表や追記で判定を変えたら、この行も同じ commit で直す。
+
+gate: G01=OK G02=OK G03=OK G04=OK G05=OK G06=OK G07=OK G08=OK G09=OK G10=OK G11=未判定

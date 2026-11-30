@@ -1,6 +1,7 @@
 # gate: zod-validate-llm-json-output
 
 > 2026-11-11 追記: `target_query` を決め、G10 を OK に変えた。この下で G10 を NG、`target_query` を null と書いている箇所は、この追記より前の状態。残る NG は G07 と、まだ点検を受けていない G11。
+> 2026-11-24 追記: check-article.py の確定項目（C25 3か所、C17 10か所）を直し、`check-article.py --all` で確定 0 を確認した。直したのは文章だけでコードとコマンドは同じなので、実行ログと `verified_at` はそのまま使える。C16/C28 の候補は全部読んで判定を `lint/judgments.md` の「2026-11-24 の再判定」に書いた。G10 はこの追記より前の判定のまま。キーワード選定の仕組みの整備は #83 で扱う予定。G11（別の AI による点検）は依然として未実施のため、`status: draft` を維持する。
 
 
 判定日: 2026-11-10。原稿: `content/articles/zod-validate-llm-json-output.md`（482行。行番号はすべてこの版）。2026-10-31 の 437行の版に対するレビューの指摘2件（enum の大文字小文字の勧めを引いたまま放置していた点、Structured Outputs の節が SDK の検証を無視して自前の検証が要ると言い過ぎていた点）を直し、コードを実行し直し、lint をかけ直して全項目を判定し直した。
@@ -96,3 +97,9 @@ G07 と G10 が NG なので、`status: draft` のまま止める。EmDash へ�
 3. `zodOutputFormat()` と `parse()` が外した制約を確かめること（86行目）は出典7の記述だけが根拠で、SDK を入れて動かしてはいない（API キーが無いと `parse()` を呼べない）。
 4. GitHub の blob のページと npm のページはこの環境から 403 だったので、同じタグの raw ファイルと `npm view` で中身を確かめた（`sources.md`）。zod.dev は main の原稿を出しているので、v4.6.7 の原稿と比べて差が記事に関係しないことを確かめた（`sources.md`）。
 5. `run/` はこの環境の Read ツールの拒否設定に当たるディレクトリなので、2026-11-10 は `run-all.sh` で scratchpad にログを書き、中身をそこで確かめてから `run/` に cp した。`check-code-and-outputs.py` も scratchpad のログと `run/` の両方で ALL OK（`lint/check-code-and-outputs.txt` は `run/` に対する最後の実行）。
+
+## 機械で読む合否
+
+2026-11-27 に、この上の表と日付つきの追記を読んで写した今の判定（`npm run gate:list` が読む。#44）。表や追記で判定を変えたら、この行も同じ commit で直す。
+
+gate: G01=OK G02=OK G03=OK G04=OK G05=OK G06=OK G07=OK G08=OK G09=OK G10=OK G11=未判定

@@ -2,6 +2,11 @@
 
 > 2026-11-11 追記: `target_query` を決め、G10 を OK に変えた。この下で G10 を NG、`target_query` を null と書いている箇所は、この追記より前の状態。残る NG は G07 と、まだ点検を受けていない G11。
 
+> 2026-11-14 追記: `target_query` を、ラッコキーワードの CSV の行に合わせて変えた（`selection.md` の「2026-11-14 追記」）。G10 は引き続き OK。下の G10 の欄は変更後の値で書き直した。
+
+> 2026-11-15 追記（#87）。G07 も 2026-11-14 に #13 と #31 の裁定で判定し直して OK になった。今は NG は無い。残るのはまだ点検を受けていない G11（別の AI による点検）だけ。今の数と判断は下の「集計」と「結論」にある。
+> 2026-11-24 追記: check-article.py の確定項目（C25 2か所、C17 0か所）を直し、`check-article.py --all` で確定 0 を確認した。直したのは文章だけでコードとコマンドは同じなので、実行ログと `verified_at` はそのまま使える。C16/C28 の候補は全部読んで判定を `lint/judgments.md` の「2026-11-24 の再判定」に書いた。G10 はこの追記より前の判定のまま。キーワード選定の仕組みの整備は #83 で扱う予定。G11（別の AI による点検）は依然として未実施のため、`status: draft` を維持する。
+
 
 判定日: 2026-11-10。原稿: `content/articles/llm-eval-dataset-from-logs.md`（396行。行番号はすべてこの版）。
 
@@ -43,7 +48,7 @@
 | G07 | 講座の前後リンクと、既存記事が3本以上なら関連記事への内部リンク。リンク先は公開済みか先に予約済み | `gate.md` | OK | 2026-11-14 に #13 と #31 の裁定で判定し直した。公開の順で30番。本文リンク: 61行目 `/posts/promptfoo-llm-eval-intro`（29番）, 225行目 `/posts/zod-validate-llm-json-output`（7番）, 354行目 `/posts/llm-eval-harness-fixtures`（26番）, 356行目 `/posts/rag-retrieval-eval-recall-mrr`（28番）。すべて自分より前の順番で、公開の順番の中でリンク先が先に出る。後の順番の記事・原稿の無い記事への本文リンクは0件（リンク数えの台本で `LINKS_TO_LATER=0 LINKS_TO_MISSING=0`）。前の記事 `promptfoo-llm-eval-intro`（29番）の原稿は今は `content/articles/` にあり、61行目の文とリンク先は有効。講座の最後なので `next: null`。 |
 | G08 | 本文の最後の段落が「AI 支援で執筆」の決まった表記 | 原稿の末尾 | OK | 396行目「AI 支援で執筆しました。コードは 2026-11-10 に実際に実行して確認しています。」。スキルの決まった表記のとおりで、日付は `run/` のログの JST の日付（2026-11-10）と `verified_at` と同じ |
 | G09 | 原稿、ログ、frontmatter に秘密情報が無い。原稿に個人名が無い | `gate.md` | OK | 秘密情報: 2026-11-10 の最後の版で、原稿と `logs/llm-eval-dataset-from-logs/` 全体（この gate.md と `judgments.md` は検索語と項目文が入るので除く）に `/tmp`、`/home/`、`/root`、`scratchpad`、`sk-ant`、`password`、`secret` を `grep -rniIE` でかけて0件。値としての API キーやトークンは0件（コードはキーを使わない）。ログのパスは `<work>`、`<code>` に置き換えて保存した。個人名: git のコミット作者名とメールアドレス（Claude 以外の全員分。名前の各語、メールのローカル部）、`git config` の名前とメールのローカル部、CLAUDE.md の人格設定の人名（漢字の姓・名、英字の姓・名）、ユーザーの GitHub アカウント名を1語ずつ `grep -rniI -F` で原稿と `logs/llm-eval-dataset-from-logs/` にかけた（12語、名前そのものは記録しない）。当たったのは `git config` の名前に入る「Claude」（製品名）だけで、出典の URL（`platform.claude.com`）と料金の文の製品名。人名の11語は0件。見本のログの `taro@example.com`（原稿118行目、`logs.jsonl` の11行目）は、例示用に予約されたドメイン（出典8）のありふれた名前の架空のアドレスで、実在の人を指さない |
-| G10 | `target_query` が `keywords/*.csv` の行のキーワードと一致する。CSV が無い、または null なら不合格 | `selection.md` | OK | `selection.md` の「2026-11-11 追記」。`target_query` は `keywords/google-suggest-llm-eval.csv` の `suggestion` の列に一致する行が1つある（2026-11-11 にスクリプトで確認）。ラッコの CSV は無く、サジェストの CSV で選んだ |
+| G10 | `target_query` が `keywords/*.csv` の行のキーワードと一致する。CSV が無い、または null なら不合格 | `selection.md` | OK | `selection.md` の「2026-11-14 追記」。`target_query` は `keywords/LLM 評価.csv` の「キーワード」の列に一致する行が1つある（2026-11-14 にスクリプトで確認）。検索数は無料プランで取れていない |
 
 ## B. checklist.md の全項目（原文のまま）
 
@@ -91,15 +96,23 @@
 
 ## 集計
 
-- A: OK 8 / NG 2（G07、G10）（全10項目）
+> 2026-11-15 追記（#87 の2）。集計と結論を、表の G07 と G10 の行（どちらも OK）に合わせて書き直した。前は A を「OK 8 / NG 2（G07、G10）」、結論の G10 を「CSV 待ち」と書いていた。表の判定は変えていない。
+
+- A: OK 10 / NG 0（全10項目）
 - B: OK 38 / NG 0 / 任意・あり 1（全39項目）
-- 合計: OK 46 / NG 2 / 任意・あり 1（全49項目）
+- 合計: OK 48 / NG 0 / 任意・あり 1（全49項目）
 
 ## 結論
 
-G07 と G10 が NG なので、`status: draft` のまま止める。
+NG は無い。G11（別の AI による点検）をまだ受けていないので `status: draft` のまま止める。
 
-- G10: `keywords/` に CSV が届いていない（CSV 待ち）。`target_query` は null で、値は作っていない。
-- G07: 前の記事 `promptfoo-llm-eval-intro` は原稿が無く、関連の3本（`zod-validate-llm-json-output`、`llm-eval-harness-fixtures`、`rag-retrieval-eval-recall-mrr`）は原稿があるが公開も予約もされていない。リンク先がすべて先に予約されるまで、この記事は公開できない。前の記事の原稿ができたら、61行目の文を見直す。
+- G10 は `target_query` が確定して OK（2026-11-14）。ラッコの CSV の行と一致する（表の G10 の行）。
+- G07 は 2026-11-14 に #13 と #31 の裁定で判定し直して OK（表の G07 の行）。
 
 EmDash への投稿と git のコミットはしていない（執筆するエージェントの担当外）。
+
+## 機械で読む合否
+
+2026-11-27 に、この上の表と日付つきの追記を読んで写した今の判定（`npm run gate:list` が読む。#44）。表や追記で判定を変えたら、この行も同じ commit で直す。
+
+gate: G01=OK G02=OK G03=OK G04=OK G05=OK G06=OK G07=OK G08=OK G09=OK G10=OK G11=未判定

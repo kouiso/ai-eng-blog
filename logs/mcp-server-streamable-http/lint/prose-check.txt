@@ -1,14 +1,14 @@
 sentences: 304 (prose+frontmatter 215, headings 19, table cells 70)
-not counted: code block lines 256, URL-only table cells 18 (lines [628, 629, 630, 631, 632, 633, 634, 635, 636, 637, 638, 639, 640, 641, 642, 643, 644, 645])
+not counted: code block lines 253, URL-only table cells 18 (lines [646, 647, 648, 649, 650, 651, 652, 653, 654, 655, 656, 657, 658, 659, 660, 661, 662, 663])
 LONG>60: 0  (50<len<=60: 51)
-prose length min 5 / max 60 / short(<=20) 16 / long(41-60) 106
+prose length min 5 / max 60 / short(<=20) 15 / long(41-60) 107
 SAME3: 0
-PAT 'など' 624 本文の（出典1）などの番号は、この表の番号を指します。
-PAT 'まとめ' 530 リクエストごとに作り直すのが面倒で、サーバーとトランスポートを1つにまとめたくなります。
-PAT 'まとめ' 616 まとめ
+PAT 'など' 642 本文の（出典1）などの番号は、この表の番号を指します。
+PAT 'まとめ' 548 リクエストごとに作り直すのが面倒で、サーバーとトランスポートを1つにまとめたくなるのです。
+PAT 'まとめ' 634 まとめ
 AND/OR candidates (や in prose, judge by eye):
   YA 105 で始まる初期化のやり取りも
   YA 394 アントとサーバーの最初のやり取りにする決まりです（
   YA 394 この初期化のやり取りそのものが無くなり
-  YA 596 見逃しやすい行です
+  YA 614 見逃しやすい行です
 exit=0

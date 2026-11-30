@@ -35,6 +35,7 @@ Cloudflare のダッシュボードでの操作と、パスキーを登録する
    - サイトの名前を入れ、自分のメールアドレスと名前を入れます。
    - 最初の選択（コンテンツ）は、既定の「Sample content」のままにします。「Empty site」は選びません。「Empty site」を選ぶと、講座6語のタグが入りません。画面の説明は「例の記事と固定ページ」と書いてありますが、このサイトの `seed/seed.json` には英語のサンプル記事も固定ページも無いので、「Sample content」を選んでも入るのは講座6語のタグ（とカテゴリ General・Updates）だけです。
    - 「Create passkey」で、いま使っている端末にパスキーを登録します。
+   - 管理者を作ったら、管理画面の Settings → General → Site Status で **Go live** を押し、staging（検索に載らない状態）を外します。EmDash 1.5.0 の新しいサイトは staging で始まり、外し忘れると記事が検索に出ません。確かめ方は [docs/verification/post-deploy.md](./docs/verification/post-deploy.md) の「1b」です。
    - 終わった後に、次のとおりになっていることを確かめます。`https://ai-eng-blog.kouiso.workers.dev/posts` の記事一覧が空で、`https://ai-eng-blog.kouiso.workers.dev/sitemap-posts.xml` に記事の URL が1つも無いこと。管理画面の Tags に、LLM API・構造化出力・RAG・AIエージェント・MCPサーバー・LLM 評価の6つだけがあり、Starter と Example が無いこと。Posts と Pages に、英語の「Welcome」と「About」が無いこと。
 6. パスキーを2つにする
    - Settings → Security の Register Passkey で、別の端末（PC とスマートフォンなど）にもう1つ登録します。1人10個まで登録できます。パスキーが1つしかないと、その端末をなくしたときに入れなくなります。メールを設定していないこのサイトでは、復旧のマジックリンクも使えません（https://docs.emdashcms.com/guides/authentication/ 、2026-10-31 確認）。
@@ -112,7 +113,7 @@ sitemap は最大1時間、robots.txt は最大1日、古い内容がキャッ�
 5. ラッコキーワードにログインする（任意。急ぎません）
    - ユーザーがやるのは、ラッコキーワードにログインすることだけです。講座のキーワード6語のそれぞれをかけて CSV を書き出す作業と、キーワードの選定は Claude が行います。置き場所と名前は [keywords/README.md](./keywords/README.md) にあります。
    - **CSV は public のこのリポジトリを通しません。** コミット、push、Issue や PR への添付、Gist はどれも使いません。ラッコキーワードの規約で、データの第三者への提供にライセンスが要るためです（keywords/README.md）。書き出した CSV は Claude Code の作業環境にだけ置きます。`keywords/*.csv` は `.gitignore` 済みです。
-   - 最初の回は、Claude が集めた Google のサジェストの CSV で進めています（2026-11-11 の裁定）。ラッコの CSV は、検索ボリュームなどでキーワードを選び直したくなったときに、ログインして Claude に書き出させてください。Claude はラッコの画面から一覧を写し取りません（keywords/README.md）。
+   - キーワードは先にラッコの CSV から選びます。ラッコの CSV に合う語が無い記事だけ、Claude が集めた Google のサジェストの CSV で選びます。記事ごとの結果は [docs/decisions/keyword-selection.md](./docs/decisions/keyword-selection.md) にあります。ラッコの CSV の「月間検索数」は無料プランでは全行が null です。そのため検索数では比べていません。Claude はラッコの画面から一覧を写し取りません（keywords/README.md）。
 6. パイロット記事の報告に返事をする
    - 最初の1本を予約公開まで通したら、Claude がゲートの結果と気になった点を報告します。
    - 返事があるまで、Claude は2本目に進みません。
