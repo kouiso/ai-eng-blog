@@ -1,0 +1,154 @@
+import { describe, expect, it } from "vitest";
+import { gateAdminRequest, isAdminPath } from "../src/utils/admin-basic-auth";
+
+const ORIGIN = "https://ai-eng-blog.kouiso.workers.dev";
+// 試験用のダミー。本物の資格情報ではない
+const CREDS = { user: "kosuke", password: "dummy-pass-01234567" };
+
+function basic(user: string, password: string): string {
+	const bytes = new TextEncoder().encode(`${user}:${password}`);
+	return `Basic ${btoa(String.fromCharCode(...bytes))}`;
+}
+
+function req(path: string, authorization?: string, method = "GET"): Request {
+	return new Request(`${ORIGIN}${path}`, {
+		method,
+		headers: authorization ? { Authorization: authorization } : {},
+	});
+}
+
+describe("isAdminPath", () => {
+	it.each(["/_emdash", "/_emdash/", "/_emdash/admin", "/_emdash/admin/setup", "/_emdash/api/setup/admin"])(
+		"%s は管理画面",
+		(path) => {
+			expect(isAdminPath(path)).toBe(true);
+		},
+	);
+
+	it.each([
+		"/%5Femdash/admin",
+		"/%5femdash/admin",
+		"/_emdash%2Fadmin",
+		"//_emdash/admin",
+		"///_emdash",
+		"/_EMDASH/admin",
+		"/./_emdash/admin",
+		"/posts/../_emdash/admin",
+		"/x/%252e%252e/_emdash/admin",
+		"/%255Femdash/admin",
+		"/\\_emdash/admin",
+		"/_emdash/%zz",
+	])("%s も管理画面として扱う", (path) => {
+		expect(isAdminPath(path)).toBe(true);
+	});
+
+	it.each([
+		"/",
+		"/posts",
+		"/posts/some-article",
+		"/category/llm-api",
+		"/tag/rag",
+		"/robots.txt",
+		"/sitemap.xml",
+		"/static-sitemap.xml",
+		"/privacy",
+		"/api/subscribe",
+		"/og/posts/some-article",
+		"/_emdashx",
+		"/x/_emdash",
+		"/.well-known/oauth-protected-resource",
+	])("%s は公開のページ", (path) => {
+		expect(isAdminPath(path)).toBe(false);
+	});
+});
+
+describe("gateAdminRequest", () => {
+	it.each(["/", "/posts", "/posts/some-article", "/robots.txt", "/sitemap.xml", "/api/subscribe"])(
+		"公開の %s は認証なしで素通り",
+		async (path) => {
+			expect(await gateAdminRequest(req(path), CREDS)).toBeNull();
+		},
+	);
+
+	it("公開のパスは、secret が無くても素通り", async () => {
+		expect(await gateAdminRequest(req("/posts"), { user: undefined, password: undefined })).toBeNull();
+	});
+
+	it("/_emdash/admin は認証なしで 401 と WWW-Authenticate", async () => {
+		const res = await gateAdminRequest(req("/_emdash/admin"), CREDS);
+		expect(res?.status).toBe(401);
+		expect(res?.headers.get("WWW-Authenticate")).toMatch(/^Basic realm="[^"]+"/);
+		expect(res?.headers.get("Cache-Control")).toBe("no-store");
+	});
+
+	it.each([
+		"/_emdash/admin/setup",
+		"/_emdash/api/setup/status",
+		"/_emdash/api/auth/passkey/register/options",
+		"/_emdash/api/mcp",
+		"/%5Femdash/admin",
+		"//_emdash/admin",
+		"/_EMDASH/admin",
+	])("%s は認証なしで 401", async (path) => {
+		expect((await gateAdminRequest(req(path), CREDS))?.status).toBe(401);
+	});
+
+	it("書き込み系のメソッドも認証なしでは 401", async () => {
+		for (const method of ["POST", "PUT", "DELETE", "OPTIONS", "HEAD"]) {
+			const res = await gateAdminRequest(req("/_emdash/api/setup/admin", undefined, method), CREDS);
+			expect(res?.status, method).toBe(401);
+		}
+	});
+
+	it("正しい認証なら通す（null）", async () => {
+		expect(await gateAdminRequest(req("/_emdash/admin", basic(CREDS.user, CREDS.password)), CREDS)).toBeNull();
+		expect(await gateAdminRequest(req("/%5Femdash/admin", basic(CREDS.user, CREDS.password)), CREDS)).toBeNull();
+	});
+
+	it("scheme の大文字小文字は問わない", async () => {
+		const header = basic(CREDS.user, CREDS.password).replace("Basic", "bAsIc");
+		expect(await gateAdminRequest(req("/_emdash/admin", header), CREDS)).toBeNull();
+	});
+
+	it("パスワードにコロンが入っていても通る", async () => {
+		const creds = { user: "kosuke", password: "a:b:c-0123456789" };
+		expect(await gateAdminRequest(req("/_emdash/admin", basic("kosuke", "a:b:c-0123456789")), creds)).toBeNull();
+	});
+
+	it.each([
+		["パスワード違い", basic(CREDS.user, "wrong-password")],
+		["ユーザー違い", basic("admin", CREDS.password)],
+		["パスワードの末尾違い", basic(CREDS.user, `${CREDS.password}x`)],
+		["パスワードの先頭一致", basic(CREDS.user, CREDS.password.slice(0, 5))],
+		["空の資格情報", basic("", "")],
+		["Bearer", "Bearer ec_pat_dummy"],
+		["Basic だけ", "Basic"],
+		["base64 でない", "Basic !!!!"],
+		["コロンが無い", `Basic ${btoa("kosukepassword")}`],
+		["UTF-8 でない", `Basic ${btoa("\xff\xfe:\xff")}`],
+	])("%s は 401", async (_label, header) => {
+		expect((await gateAdminRequest(req("/_emdash/admin", header), CREDS))?.status).toBe(401);
+	});
+
+	it.each([
+		["両方無い", { user: undefined, password: undefined }],
+		["パスワードが無い", { user: "kosuke", password: undefined }],
+		["ユーザーが無い", { user: undefined, password: CREDS.password }],
+		["パスワードが空白", { user: "kosuke", password: "   " }],
+		["ユーザーが空", { user: "", password: CREDS.password }],
+	])("secret が%sなら、どんな認証でも 401（fail closed）", async (_label, creds) => {
+		expect((await gateAdminRequest(req("/_emdash/admin"), creds))?.status).toBe(401);
+		expect((await gateAdminRequest(req("/_emdash/admin", basic("", "")), creds))?.status).toBe(401);
+		expect((await gateAdminRequest(req("/_emdash/admin", basic("kosuke", CREDS.password)), creds))?.status).toBe(401);
+	});
+
+	it("secret が無いときの 401 は、使えない認証を求めない（WWW-Authenticate なし）", async () => {
+		const res = await gateAdminRequest(req("/_emdash/admin"), { user: undefined, password: undefined });
+		expect(res?.headers.get("WWW-Authenticate")).toBeNull();
+	});
+
+	it("secret の前後の空白は無視する（改行付きで入れても本物の認証が通る）", async () => {
+		const creds = { user: "kosuke\n", password: `${CREDS.password}\n` };
+		expect(await gateAdminRequest(req("/_emdash/admin", basic("kosuke", CREDS.password)), creds)).toBeNull();
+	});
+});

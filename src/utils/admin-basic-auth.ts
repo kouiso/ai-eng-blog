@@ -1,0 +1,106 @@
+/**
+ * 管理画面まわり（/_emdash 以下の全部）に掛ける Basic 認証。
+ *
+ * 初回セットアップが済む前の EmDash は、最初に終えた人が管理者になる。パスキーの登録まで
+ * 誰にでも開いているので、その手前で Worker の入口を塞ぐ。公開のページ（トップ・記事・robots・
+ * sitemap・og 画像・/api/subscribe）には掛けない。
+ *
+ * 資格情報は Worker の secret（ADMIN_BASIC_USER、ADMIN_BASIC_PASSWORD）から読む。どちらかが
+ * 無いか空のときは、誰も通さない（fail closed）。
+ */
+
+const ADMIN_PREFIX = "/_emdash";
+const REALM = "ai-eng-blog admin";
+
+export interface AdminBasicCredentials {
+	user: string | undefined;
+	password: string | undefined;
+}
+
+/**
+ * パスが /_emdash 以下かどうかを、ルーターに見える形に直して判定する。
+ * Astro は百分率符号を外したパスで経路を選ぶので、`/%5Femdash/admin` や `//_emdash/admin`、
+ * `/_EMDASH/admin`、`/x/%252e%252e/_emdash/admin` も管理画面として扱う。外し方が壊れている
+ * パスは、判定できないので管理画面側に倒す。
+ */
+export function isAdminPath(pathname: string): boolean {
+	let path = pathname;
+	for (let i = 0; i < 4; i++) {
+		let decoded: string;
+		try {
+			decoded = decodeURIComponent(path);
+		} catch {
+			return true;
+		}
+		if (decoded === path) break;
+		path = decoded;
+	}
+	const segments: string[] = [];
+	for (const segment of path.replaceAll("\\", "/").split("/")) {
+		if (segment === "" || segment === ".") continue;
+		if (segment === "..") segments.pop();
+		else segments.push(segment.toLowerCase());
+	}
+	const normalized = `/${segments.join("/")}`;
+	return normalized === ADMIN_PREFIX || normalized.startsWith(`${ADMIN_PREFIX}/`);
+}
+
+async function sha256(value: string): Promise<Uint8Array> {
+	return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+}
+
+/**
+ * 時間が一定の比較。長さの違いが漏れないよう、両辺を SHA-256 にしてから、最後の1バイトまで
+ * 見て差を OR でためる。Node の試験でも Workers でも同じ式で動く。
+ */
+async function equalsConstantTime(a: string, b: string): Promise<boolean> {
+	const [da, db] = await Promise.all([sha256(a), sha256(b)]);
+	let diff = da.length ^ db.length;
+	for (let i = 0; i < da.length; i++) diff |= (da[i] ?? 0) ^ (db[i] ?? 0);
+	return diff === 0;
+}
+
+function parseBasic(header: string | null): { user: string; password: string } | null {
+	if (!header) return null;
+	const match = /^basic +([A-Za-z0-9+/_-]+=*)$/i.exec(header.trim());
+	if (!match?.[1]) return null;
+	let decoded: string;
+	try {
+		const binary = atob(match[1].replaceAll("-", "+").replaceAll("_", "/"));
+		decoded = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
+	} catch {
+		return null;
+	}
+	const colon = decoded.indexOf(":");
+	if (colon < 0) return null;
+	return { user: decoded.slice(0, colon), password: decoded.slice(colon + 1) };
+}
+
+function deny(configured: boolean): Response {
+	const headers = new Headers({
+		"Cache-Control": "no-store",
+		"Content-Type": "text/plain; charset=utf-8",
+	});
+	if (configured) headers.set("WWW-Authenticate", `Basic realm="${REALM}", charset="UTF-8"`);
+	return new Response("Unauthorized", { status: 401, headers });
+}
+
+/**
+ * 管理画面のパスで認証が通らなければ 401 の Response を返す。通すときと、公開のパスのときは null。
+ */
+export async function gateAdminRequest(request: Request, credentials: AdminBasicCredentials): Promise<Response | null> {
+	if (!isAdminPath(new URL(request.url).pathname)) return null;
+
+	const expectedUser = credentials.user?.trim();
+	// secret を流し込むときに末尾へ付く改行や空白で、本物の資格情報が通らなくならないよう、両方 trim する
+	const expectedPassword = credentials.password?.trim();
+	if (!expectedUser || !expectedPassword) return deny(false);
+
+	const given = parseBasic(request.headers.get("Authorization"));
+	// 失敗の理由で処理時間が変わらないよう、header が無い時も同じ比較を回す
+	const [userOk, passwordOk] = await Promise.all([
+		equalsConstantTime(given?.user ?? "", expectedUser),
+		equalsConstantTime(given?.password ?? "", expectedPassword),
+	]);
+	return given && userOk && passwordOk ? null : deny(true);
+}
