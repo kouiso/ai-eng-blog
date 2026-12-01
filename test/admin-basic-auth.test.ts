@@ -38,6 +38,10 @@ describe("isAdminPath", () => {
 		"/%255Femdash/admin",
 		"/\\_emdash/admin",
 		"/_emdash/%zz",
+		// 外し切る前に打ち切ると、Astro が続きを外して管理 API に化ける形
+		`/${"%".concat("25".repeat(5), "5Femdash")}/admin`,
+		`/${"%".concat("25".repeat(6), "5Femdash")}/api/setup/admin`,
+		`/${"%".concat("25".repeat(20), "5Femdash")}/api/setup/admin`,
 	])("%s も管理画面として扱う", (path) => {
 		expect(isAdminPath(path)).toBe(true);
 	});
@@ -91,6 +95,33 @@ describe("gateAdminRequest", () => {
 		"/_EMDASH/admin",
 	])("%s は認証なしで 401", async (path) => {
 		expect((await gateAdminRequest(req(path), CREDS))?.status).toBe(401);
+	});
+
+	it.each(["/_emdash/api/media/file/01JABCDEF.jpg", "/_emdash/api/media/file/a-b_c.png"])(
+		"公開の画像 %s は GET と HEAD なら認証なしで通る",
+		async (path) => {
+			expect(await gateAdminRequest(req(path), CREDS)).toBeNull();
+			expect(await gateAdminRequest(req(path, undefined, "HEAD"), CREDS)).toBeNull();
+		},
+	);
+
+	it.each([
+		["POST", "/_emdash/api/media/file/01JABCDEF.jpg"],
+		["DELETE", "/_emdash/api/media/file/01JABCDEF.jpg"],
+		["GET", "/_emdash/api/media"],
+		["POST", "/_emdash/api/media"],
+		["GET", "/_emdash/api/media/01JABCDEF"],
+		["GET", "/_emdash/api/media/file/"],
+		["GET", "/_emdash/api/media/file/a/b.jpg"],
+		["GET", "/_emdash/api/media/file/..%2F..%2Fsetup%2Fadmin"],
+		["GET", "/_emdash/api/media/file/%2e%2e/setup/status"],
+		["GET", "/_emdash/api/media/file/x.jpg%2F..%2F..%2Fsetup"],
+		["GET", "/_emdash/api/media/files/x.jpg"],
+		["GET", "/_EMDASH/api/media/file/x.jpg"],
+		["GET", "/_emdash/api/media/upload-url"],
+		["GET", "/_emdash/api/setup/status"],
+	])("%s %s は認証なしでは 401（画像の免除に含めない）", async (method, path) => {
+		expect((await gateAdminRequest(req(path, undefined, method), CREDS))?.status).toBe(401);
 	});
 
 	it("書き込み系のメソッドも認証なしでは 401", async () => {

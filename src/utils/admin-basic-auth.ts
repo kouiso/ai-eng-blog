@@ -11,6 +11,10 @@
 
 const ADMIN_PREFIX = "/_emdash";
 const REALM = "ai-eng-blog admin";
+const MAX_DECODE_ROUNDS = 8;
+// 公開記事の画像（R2 のアップロード）の読み取り。EmDash の保存名は ULID と拡張子で、符号化は要らない。
+// 符号化を含むパスは、外し方で別の経路に化けうるので、ここでは免除せず管理画面と同じ扱いにする
+const PUBLIC_MEDIA_PATH = /^\/_emdash\/api\/media\/file\/[A-Za-z0-9._-]+$/;
 
 export interface AdminBasicCredentials {
 	user: string | undefined;
@@ -25,16 +29,23 @@ export interface AdminBasicCredentials {
  */
 export function isAdminPath(pathname: string): boolean {
 	let path = pathname;
-	for (let i = 0; i < 4; i++) {
+	let settled = false;
+	for (let i = 0; i < MAX_DECODE_ROUNDS; i++) {
 		let decoded: string;
 		try {
 			decoded = decodeURIComponent(path);
 		} catch {
 			return true;
 		}
-		if (decoded === path) break;
+		if (decoded === path) {
+			settled = true;
+			break;
+		}
 		path = decoded;
 	}
+	// 外し切れない（何重にも符号化した）パスは、Astro がさらに外して管理 API に振り分けうる。
+	// 途中で打ち切って公開扱いにせず、管理画面側に倒す
+	if (!settled) return true;
 	const segments: string[] = [];
 	for (const segment of path.replaceAll("\\", "/").split("/")) {
 		if (segment === "" || segment === ".") continue;
@@ -88,8 +99,18 @@ function deny(configured: boolean): Response {
 /**
  * 管理画面のパスで認証が通らなければ 401 の Response を返す。通すときと、公開のパスのときは null。
  */
+/**
+ * 公開記事の画像の読み取り（GET と HEAD の /_emdash/api/media/file/<保存名>）だけを指す。
+ * アップロード、削除、管理 API は含まない。
+ */
+export function isPublicMediaRead(method: string, pathname: string): boolean {
+	return (method === "GET" || method === "HEAD") && PUBLIC_MEDIA_PATH.test(pathname);
+}
+
 export async function gateAdminRequest(request: Request, credentials: AdminBasicCredentials): Promise<Response | null> {
-	if (!isAdminPath(new URL(request.url).pathname)) return null;
+	const { pathname } = new URL(request.url);
+	if (isPublicMediaRead(request.method, pathname)) return null;
+	if (!isAdminPath(pathname)) return null;
 
 	const expectedUser = credentials.user?.trim();
 	// secret を流し込むときに末尾へ付く改行や空白で、本物の資格情報が通らなくならないよう、両方 trim する
