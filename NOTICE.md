@@ -56,3 +56,96 @@ SOFTWARE.
 - 取り込んだ版: commit `3979c750b5e1fe9892bd47bb354f0fb51d534ff2`（`skills-lock.json` に記録）
 - ライセンス: MIT。全文は `.claude/skills/yomiyasu/LICENSE`、Unicode のデータは `.claude/skills/yomiyasu/UNICODE-LICENSE.txt`。
 - 変更: なし。
+
+## rag-architect・fine-tuning-expert・ml-pipeline・mcp-developer（`.claude/skills/<名前>/`）
+
+- 出典: Jeffallan/claude-skills — https://github.com/Jeffallan/claude-skills （`plugin/skills/<名前>`）
+- 取り込んだ版: commit `111c923e6f2dd4ce293265af55662f1c36deb823`
+- ライセンス: MIT。上流の skill フォルダに LICENSE が無いので、上流リポジトリの LICENSE を次に全文で残す。
+- 変更: なし。
+
+```text
+MIT License
+
+Copyright (c) 2025
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## process-debt-audit（`.claude/skills/process-debt-audit/`）
+
+- 出典: solimancifuentes/skills — https://github.com/solimancifuentes/skills （`skills/process-debt-audit`）
+- 取り込んだ版: commit `fb6c4af0edc5d7a4f80749c19b234e7092bdddf7`
+- ライセンス: MIT。skill フォルダに LICENSE が付いている。次にも全文を残す。
+- 変更: なし。
+
+```text
+MIT License
+
+Copyright (c) 2026 Soliman Cifuentes
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## github-actions-efficiency・github-actions-hardening（`.claude/skills/<名前>/`）
+
+- 出典: github/awesome-copilot — https://github.com/github/awesome-copilot （`skills/<名前>`）
+- 取り込んだ版: commit `248b8a4c2574212218cf6b219c9d8c6eca1eefca`
+- ライセンス: MIT。上流の skill フォルダに LICENSE が無いので、上流リポジトリの LICENSE を次に全文で残す。
+- 変更: なし。
+
+```text
+MIT License
+
+Copyright GitHub, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
