@@ -75,3 +75,12 @@ EmDash 自体の書き方（サーバーレンダリング必須、画像フィ�
 - Search Console のデータを読むための認証も、手でトークンを作って渡す方法は使いません。ユーザーがログインして許可する方法（コネクタの OAuth など）にします。具体的な方法は「実装時にドキュメントで確認する」項目です。
 - `.env`、`.dev.vars`、`.wrangler/` は `.gitignore` で除外済みです。秘密を書くファイルを増やしたら、同じコミットで `.gitignore` にも足します。
 - push の前に、変更したファイルを正規表現で調べるローカルのスキャン `npm run secret-scan`（`scripts/secret-scan.mjs`。追跡しているリモートのブランチとの差分と、まだコミットしていない変更を調べる）をかけ、検出0件を確かめます。このリポジトリでは GitHub Advanced Security が有効でないので、GitHub の secret scanning（`run_secret_scanning`）は使えません。
+
+## レビュー
+
+- 公開リポジトリなので、マージ前に今の head で Devin Review を完了させ、その指摘をすべて解決する。
+- レビューの一般の基準は skill `code-review` にある。
+
+## 外部の skill
+
+- 外部から取り込んだ skill の指示がこのリポジトリの決まりと食い違う時は、このリポジトリの決まりに従う。
