@@ -1,5 +1,5 @@
 /**
- * 管理画面まわり（/_emdash 以下の全部）に掛ける Basic 認証。
+ * 管理画面まわり（/_emdash 以下。公開画像の読み取りだけ除く）に掛ける Basic 認証。
  *
  * 初回セットアップが済む前の EmDash は、最初に終えた人が管理者になる。パスキーの登録まで
  * 誰にでも開いているので、その手前で Worker の入口を塞ぐ。公開のページ（トップ・記事・robots・
@@ -23,9 +23,11 @@ export interface AdminBasicCredentials {
 
 /**
  * パスが /_emdash 以下かどうかを、ルーターに見える形に直して判定する。
- * Astro は百分率符号を外したパスで経路を選ぶので、`/%5Femdash/admin` や `//_emdash/admin`、
- * `/_EMDASH/admin`、`/x/%252e%252e/_emdash/admin` も管理画面として扱う。外し方が壊れている
- * パスは、判定できないので管理画面側に倒す。
+ * Astro はパーセントエンコード（`%5F` などの符号化）を外したパスで経路を選ぶので、
+ * `/%5Femdash/admin` や `//_emdash/admin`、`/_EMDASH/admin`、`/x/%252e%252e/_emdash/admin` も
+ * 管理画面として扱う。正規化したパスに `/_emdash/` が含まれていれば管理画面とみなす。
+ * co-editing の WebSocket は前に別のパスが付いた形でも EmDash の入口で部屋へ振り分けられるためだ。
+ * 外し方が壊れているパスは、判定できないので管理画面側に倒す。
  */
 export function isAdminPath(pathname: string): boolean {
 	let path = pathname;
@@ -53,7 +55,7 @@ export function isAdminPath(pathname: string): boolean {
 		else segments.push(segment.toLowerCase());
 	}
 	const normalized = `/${segments.join("/")}`;
-	return normalized === ADMIN_PREFIX || normalized.startsWith(`${ADMIN_PREFIX}/`);
+	return normalized === ADMIN_PREFIX || normalized.includes(`${ADMIN_PREFIX}/`);
 }
 
 async function sha256(value: string): Promise<Uint8Array> {
@@ -61,8 +63,9 @@ async function sha256(value: string): Promise<Uint8Array> {
 }
 
 /**
- * 時間が一定の比較。長さの違いが漏れないよう、両辺を SHA-256 にしてから、最後の1バイトまで
- * 見て差を OR でためる。Node の試験でも Workers でも同じ式で動く。
+ * ユーザー名とパスワードは、それぞれ SHA-256 にしてから比べる。比べる時間は入力によって
+ * 変わらないよう、差を最後まで OR でためる。長さの違いが漏れないのも、両辺がハッシュで
+ * 同じ長さになるためだ。Node の試験でも Workers でも同じ式で動く。
  */
 async function equalsConstantTime(a: string, b: string): Promise<boolean> {
 	const [da, db] = await Promise.all([sha256(a), sha256(b)]);
@@ -97,9 +100,6 @@ function deny(configured: boolean): Response {
 }
 
 /**
- * 管理画面のパスで認証が通らなければ 401 の Response を返す。通すときと、公開のパスのときは null。
- */
-/**
  * 公開記事の画像の読み取り（GET と HEAD の /_emdash/api/media/file/<保存名>）だけを指す。
  * アップロード、削除、管理 API は含まない。
  */
@@ -107,6 +107,10 @@ export function isPublicMediaRead(method: string, pathname: string): boolean {
 	return (method === "GET" || method === "HEAD") && PUBLIC_MEDIA_PATH.test(pathname);
 }
 
+/**
+ * 管理画面のパスで認証が通らなければ 401 の Response を返す。通すとき、公開のパスのとき、
+ * 公開の画像の読み取りのときは null。
+ */
 export async function gateAdminRequest(request: Request, credentials: AdminBasicCredentials): Promise<Response | null> {
 	const { pathname } = new URL(request.url);
 	if (isPublicMediaRead(request.method, pathname)) return null;
