@@ -35,6 +35,20 @@ describe("markNumericTableCells", () => {
 		expect(aligned(out)).toEqual(["justify", "justify", undefined, undefined, undefined]);
 	});
 
+	it("寄せ指定（textAlign）のある番号・日付だけのセルは、寄せを残して underline の目印を付ける", () => {
+		const row = {
+			_type: "tableRow",
+			_key: "r",
+			cells: [cell("12", { textAlign: "center" }), cell("2026-10-31", { textAlign: "right" })],
+		};
+		const src = { ...table("x"), rows: [row] };
+		const out = markNumericTableCells([src]);
+		// biome-ignore lint/suspicious/noExplicitAny: テスト用に構造を直接読む
+		const cells = (out as any[])[0].rows[0].cells;
+		expect(cells.map((c: { textAlign?: string }) => c.textAlign)).toEqual(["center", "right"]);
+		expect(cells.map((c: { content: { marks?: string[] }[] }) => c.content[0].marks)).toEqual([["underline"], ["underline"]]);
+	});
+
 	it("元のデータを書き換えず、表以外のブロックはそのまま返す", () => {
 		const para = { _type: "block", _key: "p", children: [] };
 		const src = [para, table("2026-10-31")];
@@ -111,6 +125,21 @@ describe("markBreakableNumberRuns", () => {
 		expect(marks(out)).toEqual([undefined, ["underline"], undefined]);
 	});
 
+	it("書式が切り替わる span にまたがる日付を、1つの並びとして underline で包む", () => {
+		const split = cell("x", {
+			content: [
+				{ _type: "span", _key: "before", text: "公開 " },
+				{ _type: "span", _key: "year", text: "2026", marks: ["strong"] },
+				{ _type: "span", _key: "rest", text: "-10-31" },
+				{ _type: "span", _key: "after", text: " 予定" },
+			],
+		});
+		const src = { ...table("x"), rows: [{ _type: "tableRow", _key: "r", cells: [split] }] };
+		const out = markBreakableNumberRuns([src]);
+		expect(texts(out)).toEqual(["公開 ", "2026", "-10-31", " 予定"]);
+		expect(marks(out)).toEqual([undefined, ["strong", "underline"], ["underline"], undefined]);
+	});
+
 	it("番号だけ・URL だけ・見出しのセルは触らない", () => {
 		const out = markBreakableNumberRuns([
 			table("2026-10-31", "https://example.com/a-1", "文だけのセル"),
@@ -165,6 +194,25 @@ describe("markTableCells", () => {
 		expect(cells[0].textAlign).toBe("justify");
 		expect(cells[1].textAlign).toBe("left");
 		expect(cells[2].content.some((s) => s.marks?.includes("underline"))).toBe(true);
+	});
+
+	it("寄せ指定のある書式付き日付だけのセルは、寄せと書式を残して全部の span に underline を付ける", () => {
+		const splitDate = cell("2026-10-31", {
+			textAlign: "center",
+			content: [
+				{ _type: "span", _key: "year", text: "2026", marks: ["strong"] },
+				{ _type: "span", _key: "rest", text: "-10-31" },
+			],
+		});
+		const src = { ...table("x"), rows: [{ _type: "tableRow", _key: "r", cells: [splitDate] }] };
+		const out = markTableCells([src]);
+		const result = normalizePortableTextTable(out?.[0], { path: "test", createKey: () => "k" });
+		expect(result.ok).toBe(true);
+		if (!result.ok) return;
+		const normalizedCell = result.table.rows[0].cells[0];
+		expect(normalizedCell.textAlign).toBe("center");
+		expect(normalizedCell.content.map((s) => s.text).join("")).toBe("2026-10-31");
+		expect(normalizedCell.content.map((s) => s.marks)).toEqual([["strong", "underline"], ["underline"]]);
 	});
 });
 
