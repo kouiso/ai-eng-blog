@@ -42,6 +42,14 @@ npx wrangler dev --local
 npx wrangler dev --local --var EMDASH_SITE_URL:http://localhost:8787
 ```
 
+管理画面（`/_emdash` 以下）には Basic 認証が掛かっていて、ローカルでも `ADMIN_BASIC_USER` と `ADMIN_BASIC_PASSWORD` が無いと 401 になります。ローカル専用の値を `--var` で足して起動します（本番の値は使いません。`astro dev` と `astro preview` では認証は効きません。[docs/decisions/admin-basic-auth.md](./docs/decisions/admin-basic-auth.md)）。
+
+```sh
+npx wrangler dev --local --var EMDASH_SITE_URL:http://localhost:8787 --var ADMIN_BASIC_USER:local-admin --var ADMIN_BASIC_PASSWORD:local-only-password
+```
+
+管理画面を開くと認証のダイアログが出るので、ここで決めた値を入れます。公開のページと記事の画像は認証なしで開きます。
+
 ローカル（`localhost`、`127.0.0.1`）で開いているときは、Turnstile のキーが無くても登録フォームを試せます。それ以外のアドレスでは、キーが2つそろうまで登録を受け付けません（[docs/decisions/subscribe.md](./docs/decisions/subscribe.md)）。
 
 テストは `npm test` で実行します（vitest。メールアドレスの検証、本文の上限、Turnstile、D1 への保存を Node で確かめます）。

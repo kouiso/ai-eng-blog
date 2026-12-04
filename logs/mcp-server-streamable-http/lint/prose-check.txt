@@ -1,5 +1,14 @@
-Traceback (most recent call last):
-  File "/private/tmp/aib-81/logs/mcp-server-streamable-http/lint/prose-check.py", line 9, in <module>
-    path = sys.argv[1]
-           ~~~~~~~~^^^
-IndexError: list index out of range
+sentences: 304 (prose+frontmatter 215, headings 19, table cells 70)
+not counted: code block lines 253, URL-only table cells 18 (lines [646, 647, 648, 649, 650, 651, 652, 653, 654, 655, 656, 657, 658, 659, 660, 661, 662, 663])
+LONG>60: 0  (50<len<=60: 51)
+prose length min 5 / max 60 / short(<=20) 15 / long(41-60) 107
+SAME3: 0
+PAT 'など' 642 本文の（出典1）などの番号は、この表の番号を指します。
+PAT 'まとめ' 548 リクエストごとに作り直すのが面倒で、サーバーとトランスポートを1つにまとめたくなるのです。
+PAT 'まとめ' 634 まとめ
+AND/OR candidates (や in prose, judge by eye):
+  YA 105 で始まる初期化のやり取りも
+  YA 394 アントとサーバーの最初のやり取りにする決まりです（
+  YA 394 この初期化のやり取りそのものが無くなり
+  YA 614 見逃しやすい行です
+exit=0
