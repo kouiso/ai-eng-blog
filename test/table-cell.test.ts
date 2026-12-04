@@ -43,10 +43,74 @@ describe("markNumericTableCells", () => {
 		};
 		const src = { ...table("x"), rows: [row] };
 		const out = markNumericTableCells([src]);
-		// biome-ignore lint/suspicious/noExplicitAny: テスト用に構造を直接読む
-		const cells = (out as any[])[0].rows[0].cells;
-		expect(cells.map((c: { textAlign?: string }) => c.textAlign)).toEqual(["center", "right"]);
-		expect(cells.map((c: { content: { marks?: string[] }[] }) => c.content[0].marks)).toEqual([["underline"], ["underline"]]);
+		// 描画前に EmDash が通す正規化のあとでも、寄せと目印が残ること
+		const result = normalizePortableTextTable(out?.[0], { path: "test", createKey: () => "k" });
+		expect(result.ok).toBe(true);
+		if (!result.ok) return;
+		const cells = result.table.rows[0].cells;
+		expect(cells.map((c) => c.textAlign)).toEqual(["center", "right"]);
+		expect(cells.map((c) => c.content[0].marks)).toEqual([["underline"], ["underline"]]);
+	});
+
+	it("textAlign が left の番号・日付セルは CSS で既に折れないので、セルを同じ参照のまま返す", () => {
+		const left = cell("2026-10-31", { textAlign: "left" });
+		const src = { ...table("x"), rows: [{ _type: "tableRow", _key: "r", cells: [left] }] };
+		const out = markNumericTableCells([src]);
+		const result = normalizePortableTextTable(out?.[0], { path: "test", createKey: () => "k" });
+		expect(result.ok).toBe(true);
+		if (!result.ok) return;
+		const normalized = result.table.rows[0].cells[0];
+		expect(normalized.textAlign).toBe("left");
+		expect(normalized.content[0].marks ?? []).toEqual([]);
+		expect(out?.[0].rows[0].cells[0]).toBe(left);
+	});
+
+	it("前後に空白がある日付だけのセルも、寄せを残して underline を付ける", () => {
+		const padded = cell(" 2026-10-31 ", { textAlign: "right" });
+		const src = { ...table("x"), rows: [{ _type: "tableRow", _key: "r", cells: [padded] }] };
+		const result = normalizePortableTextTable(markNumericTableCells([src])?.[0], { path: "test", createKey: () => "k" });
+		expect(result.ok).toBe(true);
+		if (!result.ok) return;
+		const normalized = result.table.rows[0].cells[0];
+		expect(normalized.textAlign).toBe("right");
+		expect(normalized.content.map((s) => s.text).join("")).toBe(" 2026-10-31 ");
+		expect(normalized.content[0].marks).toEqual(["underline"]);
+	});
+
+	it("すでに underline がある span は二重に付けず、2回通してもセルを同じ参照で返す（冪等）", () => {
+		const done = cell("2026-10-31", {
+			textAlign: "center",
+			content: [{ _type: "span", _key: "s", text: "2026-10-31", marks: ["underline"] }],
+		});
+		const src = { ...table("x"), rows: [{ _type: "tableRow", _key: "r", cells: [done] }] };
+		const out = markNumericTableCells([src]);
+		const result = normalizePortableTextTable(out?.[0], { path: "test", createKey: () => "k" });
+		expect(result.ok).toBe(true);
+		if (!result.ok) return;
+		expect(result.table.rows[0].cells[0].content[0].marks).toEqual(["underline"]);
+		const twice = markNumericTableCells(out);
+		expect(twice?.[0].rows[0].cells[0]).toBe(out?.[0].rows[0].cells[0]);
+	});
+
+	it("text が空の span や span 以外の要素が混ざった寄せ指定のセルでも落ちず、文字は変えない", () => {
+		const mixed = cell("2026-10-31", {
+			textAlign: "center",
+			content: [
+				{ _type: "span", _key: "a", text: "" },
+				{ _type: "span", _key: "b", text: "2026-10-31" },
+				{ _type: "break", _key: "c" },
+			],
+		});
+		const src = { ...table("x"), rows: [{ _type: "tableRow", _key: "r", cells: [mixed] }] };
+		const out = markNumericTableCells([src]);
+		const block = out?.[0];
+		const content = block.rows[0].cells[0].content;
+		if (!Array.isArray(content)) throw new Error("content が配列ではない");
+		const spans = content.map((s: unknown) => (typeof s === "object" && s !== null ? s : {}));
+		expect(spans.map((s) => ("text" in s ? s.text : undefined))).toEqual(["", "2026-10-31", undefined]);
+		expect("marks" in spans[0]).toBe(false);
+		expect("marks" in spans[1] ? spans[1].marks : undefined).toEqual(["underline"]);
+		expect("marks" in spans[2]).toBe(false);
 	});
 
 	it("元のデータを書き換えず、表以外のブロックはそのまま返す", () => {
@@ -167,6 +231,48 @@ describe("markBreakableNumberRuns", () => {
 		expect(marks(out)).toEqual([["code"], ["code", "underline"], ["code"]]);
 		expect(src.rows[0].cells[0].content).toHaveLength(1);
 	});
+	it("1つの span に日付が2つあるとき、書式つきの span でも offset がずれず2つとも別々に包む", () => {
+		const two = cell("x", {
+			content: [
+				{ _type: "span", _key: "lead", text: "初版 " },
+				{ _type: "span", _key: "dates", text: "2025-11-25 から 2026-10-31 まで", marks: ["strong"] },
+			],
+		});
+		const src = { ...table("x"), rows: [{ _type: "tableRow", _key: "r", cells: [two] }] };
+		const out = markBreakableNumberRuns([src]);
+		expect(texts(out)).toEqual(["初版 ", "2025-11-25", " から ", "2026-10-31", " まで"]);
+		expect(marks(out)).toEqual([undefined, ["strong", "underline"], ["strong"], ["strong", "underline"], ["strong"]]);
+	});
+
+	it("3つ以上の span にまたがる日付は、全部の span の重なる部分だけを包む", () => {
+		const three = cell("x", {
+			content: [
+				{ _type: "span", _key: "a", text: "更新 20" },
+				{ _type: "span", _key: "b", text: "26-1", marks: ["em"] },
+				{ _type: "span", _key: "c", text: "0-31 済" },
+			],
+		});
+		const src = { ...table("x"), rows: [{ _type: "tableRow", _key: "r", cells: [three] }] };
+		const out = markBreakableNumberRuns([src]);
+		expect(texts(out)).toEqual(["更新 ", "20", "26-1", "0-31", " 済"]);
+		expect(marks(out)).toEqual([undefined, ["underline"], ["em", "underline"], ["underline"], undefined]);
+		expect(texts(out).join("")).toBe("更新 2026-10-31 済");
+	});
+
+	it("span の _key が無くても連番のキーを付け、キーが重ならない", () => {
+		const noKey = cell("x", {
+			content: [
+				{ _type: "span", text: "公開 2025-11-25" },
+				{ _type: "span", text: " 更新 2026-10-31" },
+			],
+		});
+		const src = { ...table("x"), rows: [{ _type: "tableRow", _key: "r", cells: [noKey] }] };
+		const out = markBreakableNumberRuns([src]);
+		const keys = cellsOf(out)[0].content.map((s: { _key: string }) => s._key);
+		expect(keys.every((k: unknown) => typeof k === "string" && k)).toBe(true);
+		expect(new Set(keys).size).toBe(keys.length);
+	});
+
 	it("複数の並びがあっても全部包む", () => {
 		const out = markBreakableNumberRuns([table("公開 2025-11-25 と確認 2026-10-31")]);
 		expect(texts(out)).toEqual(["公開 ", "2025-11-25", " と確認 ", "2026-10-31"]);
