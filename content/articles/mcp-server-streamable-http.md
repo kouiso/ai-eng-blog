@@ -662,4 +662,4 @@ claude.ai のカスタムコネクタは、手元のサーバーにつながり�
 | 17 | Cross-Origin Resource Sharing（CORS）（MDN） | https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS | 2026-11-10 |
 | 18 | @anthropic-ai/claude-agent-sdk 0.3.322 の型定義 sdk.d.ts | https://unpkg.com/@anthropic-ai/claude-agent-sdk@0.3.322/sdk.d.ts | 2026-11-14 |
 
-AI 支援で執筆しました。コードは 2026-11-10 と 2026-11-24 に動かしました。接続の確認は 2026-11-14 です。
+AI 支援で執筆しました。コードは 2026-11-24 に実際に実行して確認しています。
