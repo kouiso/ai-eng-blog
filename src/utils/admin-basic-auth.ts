@@ -1,0 +1,131 @@
+/**
+ * 管理画面まわり（/_emdash 以下。公開画像の読み取りだけ除く）に掛ける Basic 認証。
+ *
+ * 初回セットアップが済む前の EmDash は、最初に終えた人が管理者になる。パスキーの登録まで
+ * 誰にでも開いているので、その手前で Worker の入口を塞ぐ。公開のページ（トップ・記事・robots・
+ * sitemap・og 画像・/api/subscribe）には掛けない。
+ *
+ * 資格情報は Worker の secret（ADMIN_BASIC_USER、ADMIN_BASIC_PASSWORD）から読む。どちらかが
+ * 無いか空のときは、誰も通さない（fail closed）。
+ */
+
+const ADMIN_PREFIX = "/_emdash";
+const REALM = "ai-eng-blog admin";
+const MAX_DECODE_ROUNDS = 8;
+// 公開記事の画像（R2 のアップロード）の読み取り。EmDash の保存名は ULID と拡張子で、符号化は要らない。
+// 符号化を含むパスは、外し方で別の経路に化けうるので、ここでは免除せず管理画面と同じ扱いにする
+const PUBLIC_MEDIA_PATH = /^\/_emdash\/api\/media\/file\/[A-Za-z0-9._-]+$/;
+
+export interface AdminBasicCredentials {
+	user: string | undefined;
+	password: string | undefined;
+}
+
+/**
+ * パスが /_emdash 以下かどうかを、ルーターに見える形に直して判定する。
+ * Astro はパーセントエンコード（`%5F` などの符号化）を外したパスで経路を選ぶので、
+ * `/%5Femdash/admin` や `//_emdash/admin`、`/_EMDASH/admin`、`/x/%252e%252e/_emdash/admin` も
+ * 管理画面として扱う。正規化したパスに `/_emdash/` が含まれていれば管理画面とみなす。
+ * co-editing の WebSocket は前に別のパスが付いた形でも EmDash の入口で部屋へ振り分けられるためだ。
+ * 外し方が壊れているパスは、判定できないので管理画面側に倒す。
+ */
+export function isAdminPath(pathname: string): boolean {
+	let path = pathname;
+	let settled = false;
+	for (let i = 0; i < MAX_DECODE_ROUNDS; i++) {
+		let decoded: string;
+		try {
+			decoded = decodeURIComponent(path);
+		} catch {
+			return true;
+		}
+		if (decoded === path) {
+			settled = true;
+			break;
+		}
+		path = decoded;
+	}
+	// 外し切れない（何重にも符号化した）パスは、Astro がさらに外して管理 API に振り分けうる。
+	// 途中で打ち切って公開扱いにせず、管理画面側に倒す
+	if (!settled) return true;
+	const segments: string[] = [];
+	for (const segment of path.replaceAll("\\", "/").split("/")) {
+		if (segment === "" || segment === ".") continue;
+		if (segment === "..") segments.pop();
+		else segments.push(segment.toLowerCase());
+	}
+	const normalized = `/${segments.join("/")}`;
+	return normalized === ADMIN_PREFIX || normalized.includes(`${ADMIN_PREFIX}/`);
+}
+
+async function sha256(value: string): Promise<Uint8Array> {
+	return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+}
+
+/**
+ * ユーザー名とパスワードは、それぞれ SHA-256 にしてから比べる。比べる時間は入力によって
+ * 変わらないよう、差を最後まで OR でためる。長さの違いが漏れないのも、両辺がハッシュで
+ * 同じ長さになるためだ。Node の試験でも Workers でも同じ式で動く。
+ */
+async function equalsConstantTime(a: string, b: string): Promise<boolean> {
+	const [da, db] = await Promise.all([sha256(a), sha256(b)]);
+	let diff = da.length ^ db.length;
+	for (let i = 0; i < da.length; i++) diff |= (da[i] ?? 0) ^ (db[i] ?? 0);
+	return diff === 0;
+}
+
+function parseBasic(header: string | null): { user: string; password: string } | null {
+	if (!header) return null;
+	const match = /^basic +([A-Za-z0-9+/_-]+=*)$/i.exec(header.trim());
+	if (!match?.[1]) return null;
+	let decoded: string;
+	try {
+		const binary = atob(match[1].replaceAll("-", "+").replaceAll("_", "/"));
+		decoded = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
+	} catch {
+		return null;
+	}
+	const colon = decoded.indexOf(":");
+	if (colon < 0) return null;
+	return { user: decoded.slice(0, colon), password: decoded.slice(colon + 1) };
+}
+
+function deny(configured: boolean): Response {
+	const headers = new Headers({
+		"Cache-Control": "no-store",
+		"Content-Type": "text/plain; charset=utf-8",
+	});
+	if (configured) headers.set("WWW-Authenticate", `Basic realm="${REALM}", charset="UTF-8"`);
+	return new Response("Unauthorized", { status: 401, headers });
+}
+
+/**
+ * 公開記事の画像の読み取り（GET と HEAD の /_emdash/api/media/file/<保存名>）だけを指す。
+ * アップロード、削除、管理 API は含まない。
+ */
+export function isPublicMediaRead(method: string, pathname: string): boolean {
+	return (method === "GET" || method === "HEAD") && PUBLIC_MEDIA_PATH.test(pathname);
+}
+
+/**
+ * 管理画面のパスで認証が通らなければ 401 の Response を返す。通すとき、公開のパスのとき、
+ * 公開の画像の読み取りのときは null。
+ */
+export async function gateAdminRequest(request: Request, credentials: AdminBasicCredentials): Promise<Response | null> {
+	const { pathname } = new URL(request.url);
+	if (isPublicMediaRead(request.method, pathname)) return null;
+	if (!isAdminPath(pathname)) return null;
+
+	const expectedUser = credentials.user?.trim();
+	// secret を流し込むときに末尾へ付く改行や空白で、本物の資格情報が通らなくならないよう、両方 trim する
+	const expectedPassword = credentials.password?.trim();
+	if (!expectedUser || !expectedPassword) return deny(false);
+
+	const given = parseBasic(request.headers.get("Authorization"));
+	// 失敗の理由で処理時間が変わらないよう、header が無い時も同じ比較を回す
+	const [userOk, passwordOk] = await Promise.all([
+		equalsConstantTime(given?.user ?? "", expectedUser),
+		equalsConstantTime(given?.password ?? "", expectedPassword),
+	]);
+	return given && userOk && passwordOk ? null : deny(true);
+}
