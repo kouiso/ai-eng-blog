@@ -149,3 +149,48 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## marketingskills（`.claude/skills/<名前>/`）
+
+- 出典: coreyhaines31/marketingskills — https://github.com/coreyhaines31/marketingskills （`skills/<名前>`）
+- 取り込んだ版: ai-seo・content-strategy・copy-editing・copywriting・schema・seo-audit・site-architecture は commit `2bf95edb4ebd37198ab7fd18b99ba95c2145ec64`（`skills-lock.json` に記録）。emails・lead-magnets・cro・offers・launch・analytics・conversion-tracking・popups・marketing-psychology は commit `68882ca594fc09dccb6385118df4b06ded66a26e`（2026-12-05 に追加。`skills-lock.json` には入れていない）。
+- ライセンス: MIT。上流の skill フォルダに LICENSE が無いので、上流リポジトリの LICENSE を次に全文で残す。
+- 変更: なし。各 skill が参照する上流のパック直下の `tools/` は取り込んでいないので、そこへのリンクは切れている。別の skill への案内（cold-email、onboarding、marketing-ideas、pricing、ab-testing、ads、attribution、sales-enablement、sms、free-tools、signup など）も、その skill を取り込んでいないので切れている。
+
+```text
+MIT License
+
+Copyright (c) 2025 Corey Haines
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## aaron-marketing-skills（`.claude/skills/<名前>/`）
+
+- 出典: aaron-he-zhu/aaron-marketing-skills — https://github.com/aaron-he-zhu/aaron-marketing-skills （`seo-geo/survey/<名前>` と `seo-geo/tune/<名前>`）
+- 取り込んだ版: commit `882733db81c8690f1d05c7a653e78fdad0af181e`（keyword-research・serp-analysis・content-gap-analysis・competitor-analysis・on-page-seo-checker・technical-seo-checker・content-quality-auditor・site-structure-optimizer。`skills-lock.json` に記録）
+- ライセンス: Apache-2.0。上流の LICENSE の全文は `docs/third-party/aaron-marketing-skills-LICENSE`。上流に NOTICE ファイルは無い。
+- 変更: なし。上流のパック直下の `references/`、`CONNECTORS.md`、`scripts/` は取り込んでいないので、そこへのリンクは切れている。
+
+## Anthropic の公式 marketing プラグイン（`.claude/skills/email-sequence/`・`campaign-plan/`・`performance-report/`）
+
+- 出典: anthropics/knowledge-work-plugins — https://github.com/anthropics/knowledge-work-plugins （`marketing/skills/<名前>`）
+- 取り込んだ版: commit `93a4bd1e3f6d2fcdb8a826e036fe4a2c2fa006c6`（2026-12-05。`skills-lock.json` には入れていない）
+- ライセンス: Apache-2.0。上流の `marketing/LICENSE` を、3 つの skill フォルダの `LICENSE` に置いた。上流に NOTICE ファイルは無い。
+- 変更: なし（`LICENSE` を足しただけ）。`CONNECTORS.md` へのリンクは切れている。skill 内の `~~email marketing` などは、つないだ道具の種類を表す記号で、このリポジトリで接続するものではない。
