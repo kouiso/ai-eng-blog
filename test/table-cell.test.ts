@@ -65,6 +65,26 @@ describe("markNumericTableCells", () => {
 		expect(out?.[0].rows[0].cells[0]).toBe(left);
 	});
 
+	it("寄せ指定のある番号だけの見出しセルは、underline を付けずセルを同じ参照のまま返す", () => {
+		// `| 項目 | 2025 | 2026 |` の下に `|---|---:|---:|` を置いた表の見出しの行。見出しは <th> で描画され、
+		// 線を消す CSS は `td u` だけなので、underline を付けると見出しに下線が見えてしまう
+		const header = [
+			cell("項目", { isHeader: true }),
+			cell("2025", { isHeader: true, textAlign: "right" }),
+			cell("2026", { isHeader: true, textAlign: "center" }),
+		];
+		const src = { ...table("x"), rows: [{ _type: "tableRow", _key: "r", cells: header }] };
+		const out = markNumericTableCells([src]);
+		const result = normalizePortableTextTable(out?.[0], { path: "test", createKey: () => "k" });
+		expect(result.ok).toBe(true);
+		if (!result.ok) return;
+		const cells = result.table.rows[0].cells;
+		expect(cells.map((c) => c.textAlign)).toEqual([undefined, "right", "center"]);
+		expect(cells.map((c) => c.content[0].marks ?? [])).toEqual([[], [], []]);
+		expect(out?.[0].rows[0].cells[1]).toBe(header[1]);
+		expect(out?.[0].rows[0].cells[2]).toBe(header[2]);
+	});
+
 	it("前後に空白がある日付だけのセルも、寄せを残して underline を付ける", () => {
 		const padded = cell(" 2026-10-31 ", { textAlign: "right" });
 		const src = { ...table("x"), rows: [{ _type: "tableRow", _key: "r", cells: [padded] }] };

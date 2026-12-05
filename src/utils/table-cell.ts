@@ -28,6 +28,7 @@ function cellText(cell: Record<string, unknown>): string {
  * URL に空白は無いので justify でも見た目は変わらない。
  * 作者が textAlign を付けた番号・日付のセルでは、寄せを上書きすると見た目が変わるので textAlign は残し、
  * 代わりにセルの文字全部を underline の目印で包む。描画では1つの `<u>` につながり、同じ CSS で折れない。
+ * 見出しの番号セルは `th` の CSS で既に折れないので、どちらの目印も付けない。
  */
 function withUnderline(span: Record<string, unknown>): Record<string, unknown> {
 	const marks = Array.isArray(span.marks) ? span.marks : [];
@@ -58,6 +59,9 @@ export function markNumericTableCells<T extends readonly unknown[] | undefined>(
 				if (!isRecord(cell)) return cell;
 				const text = cellText(cell);
 				if (NUMERIC_CELL.test(text)) {
+					// 見出しのセルは CSS の `th` で既に折れない。目印の線を消す CSS は `td u` だけなので、
+					// underline を付けると <th> の中で下線が見えてしまう（markBreakableNumberRuns と同じ扱い）
+					if (cell.isHeader === true) return cell;
 					if (!cell.textAlign) return { ...cell, textAlign: "left" };
 					if (cell.textAlign === "left") return cell;
 					return underlineAllTextSpans(cell);
