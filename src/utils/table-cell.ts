@@ -8,12 +8,13 @@ const URL_CELL = /^https?:\/\/\S+$/;
 // そのどちらかを1つ以上含む数字の並びを対象にする。`.` や `:` だけの並び（1.12.0、10:30）は折れないので対象外。
 const BREAKABLE_NUMBER_RUN = /\d[\d\-/.:]*[-/][\d\-/.:]*/g;
 
-function cellText(cell: Record<string, unknown>): string {
+function cellRawText(cell: Record<string, unknown>): string {
 	const content = Array.isArray(cell.content) ? cell.content : [];
-	return content
-		.map((span: unknown) => (isRecord(span) && typeof span.text === "string" ? span.text : ""))
-		.join("")
-		.trim();
+	return content.map((span: unknown) => (isRecord(span) && typeof span.text === "string" ? span.text : "")).join("");
+}
+
+function cellText(cell: Record<string, unknown>): string {
+	return cellRawText(cell).trim();
 }
 
 /**
@@ -25,19 +26,43 @@ function cellText(cell: Record<string, unknown>): string {
  * textAlign には、EmDash の表の正規化（@emdash-cms/admin の normalizeAlignment）が通す
  * left / center / right / justify しか使えない（それ以外は描画前に捨てられる）。
  * URL に空白は無いので justify でも見た目は変わらない。
- * どちらも、作者が textAlign を付けたセルには付けない。
+ * 作者が textAlign を付けた番号・日付のセルでは、寄せを上書きすると見た目が変わるので textAlign は残し、
+ * 代わりにセルの文字全部を underline の目印で包む。描画では1つの `<u>` につながり、同じ CSS で折れない。
  */
+function withUnderline(span: Record<string, unknown>): Record<string, unknown> {
+	const marks = Array.isArray(span.marks) ? span.marks : [];
+	if (marks.includes("underline")) return span;
+	return { ...span, marks: [...marks, "underline"] };
+}
+
+function underlineAllTextSpans(cell: Record<string, unknown>): Record<string, unknown> {
+	const content = Array.isArray(cell.content) ? cell.content : [];
+	let changed = false;
+	const next = content.map((span: unknown) => {
+		if (!isRecord(span) || span._type !== "span" || typeof span.text !== "string" || !span.text) return span;
+		const marked = withUnderline(span);
+		if (marked !== span) changed = true;
+		return marked;
+	});
+	return changed ? { ...cell, content: next } : cell;
+}
+
 export function markNumericTableCells<T extends readonly unknown[] | undefined>(blocks: T): T {
 	if (!blocks) return blocks;
-	// セルに textAlign を足すだけで、ブロックの形は変えない。入力と同じ型として返す。
+	// セルに目印を足すだけで、ブロックの形は変えない。入力と同じ型として返す。
 	return blocks.map((block) => {
 		if (!isRecord(block) || block._type !== "table" || !Array.isArray(block.rows)) return block;
 		const rows = block.rows.map((row: unknown) => {
 			if (!isRecord(row) || !Array.isArray(row.cells)) return row;
 			const cells = row.cells.map((cell: unknown) => {
-				if (!isRecord(cell) || cell.textAlign) return cell;
+				if (!isRecord(cell)) return cell;
 				const text = cellText(cell);
-				if (NUMERIC_CELL.test(text)) return { ...cell, textAlign: "left" };
+				if (NUMERIC_CELL.test(text)) {
+					if (!cell.textAlign) return { ...cell, textAlign: "left" };
+					if (cell.textAlign === "left") return cell;
+					return underlineAllTextSpans(cell);
+				}
+				if (cell.textAlign) return cell;
 				if (URL_CELL.test(text)) return { ...cell, textAlign: "justify" };
 				return cell;
 			});
@@ -95,11 +120,45 @@ export function linkifyUrlTableCells<T extends readonly unknown[] | undefined>(b
 	});
 }
 
+type TextRange = { start: number; end: number };
+
+/** span の文字のうち ranges と重なる部分だけに underline を付け、重ならない前後と分けて返す。 */
+function splitSpanAtRanges(
+	span: Record<string, unknown>,
+	spanStart: number,
+	spanEnd: number,
+	ranges: readonly TextRange[],
+	base: string,
+): Record<string, unknown>[] {
+	const text = typeof span.text === "string" ? span.text : "";
+	const overlapping = ranges.filter((range) => range.start < spanEnd && range.end > spanStart);
+	if (!overlapping.length) return [span];
+	const pieces: Record<string, unknown>[] = [];
+	let cursor = 0;
+	let part = 0;
+	const push = (pieceText: string, underline: boolean) => {
+		if (!pieceText) return;
+		const piece = { ...span, _key: `${base}-n${part++}`, text: pieceText };
+		pieces.push(underline ? withUnderline(piece) : piece);
+	};
+	for (const range of overlapping) {
+		const start = Math.max(0, range.start - spanStart);
+		const end = Math.min(text.length, range.end - spanStart);
+		push(text.slice(cursor, start), false);
+		push(text.slice(start, end), true);
+		cursor = end;
+	}
+	push(text.slice(cursor), false);
+	return pieces;
+}
+
 /**
  * 文と混ざったセルの中の日付・数字の並びを underline の目印で包む（issue #75）。
  * 原稿の文字は変えない。目印には underline を使う。markdown からは underline が出ない
  * （斜体は em、取り消し線は strike-through に分かれる）ので、書いた内容とぶつからない。
  * 描画では `<u>` になるので、[slug].astro の CSS で線を消して white-space: nowrap にする。
+ * 並びは span をまたいで探す。`**2026**-10-31` のように書式が切り替わっても、切れ目の両側に同じ
+ * underline を付けるので、astro-portabletext が隣接する同じ目印を1つの `<u>` にまとめる。
  * URL だけのセル（linkifyUrlTableCells がリンクにするもの）と、番号だけのセル
  * （markNumericTableCells がセルごと折らないもの）は対象外。表の見出しのセルも `th` で
  * 折らないので対象外。
@@ -108,32 +167,30 @@ export function markBreakableNumberRuns<T extends readonly unknown[] | undefined
 	let serial = 0;
 	return mapCells(blocks, (cell) => {
 		if (cell.isHeader === true) return cell;
-		const text = cellText(cell);
+		const rawText = cellRawText(cell);
+		const text = rawText.trim();
 		if (!text || URL_CELL.test(text) || NUMERIC_CELL.test(text)) return cell;
+		const ranges = [...rawText.matchAll(BREAKABLE_NUMBER_RUN)].map((match) => ({ start: match.index, end: match.index + match[0].length }));
+		if (!ranges.length) return cell;
 		const content = Array.isArray(cell.content) ? cell.content : [];
 		let changed = false;
+		let offset = 0;
 		const next: unknown[] = [];
 		for (const span of content) {
-			if (!isRecord(span) || span._type !== "span" || typeof span.text !== "string") {
+			if (!isRecord(span) || typeof span.text !== "string") {
 				next.push(span);
 				continue;
 			}
-			const marks = Array.isArray(span.marks) ? span.marks : [];
-			const base = typeof span._key === "string" && span._key ? span._key : `n${serial++}`;
-			let last = 0;
-			let part = 0;
-			for (const m of span.text.matchAll(BREAKABLE_NUMBER_RUN)) {
-				const at = m.index;
-				if (at > last) next.push({ ...span, _key: `${base}-n${part++}`, text: span.text.slice(last, at) });
-				next.push({ ...span, _key: `${base}-n${part++}`, text: m[0], marks: [...marks, "underline"] });
-				last = at + m[0].length;
-				changed = true;
-			}
-			if (last === 0) {
+			const spanStart = offset;
+			const spanEnd = spanStart + span.text.length;
+			offset = spanEnd;
+			if (span._type !== "span" || !ranges.some((range) => range.start < spanEnd && range.end > spanStart)) {
 				next.push(span);
-			} else if (last < span.text.length) {
-				next.push({ ...span, _key: `${base}-n${part++}`, text: span.text.slice(last) });
+				continue;
 			}
+			const base = typeof span._key === "string" && span._key ? span._key : `n${serial++}`;
+			next.push(...splitSpanAtRanges(span, spanStart, spanEnd, ranges, base));
+			changed = true;
 		}
 		return changed ? { ...cell, content: next } : cell;
 	});
