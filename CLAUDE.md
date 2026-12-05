@@ -37,6 +37,7 @@ EmDash 自体の書き方（サーバーレンダリング必須、画像フィ�
 |---|---|
 | `docs/tech-writing-pack/` | 書き方の規約。上流のファイルをそのまま置いています。編集しません。出典は `NOTICE.md`。`vendor/` には戻しません（執筆に使う環境の Read 禁止ルール `Read(./**/vendor/**)` でガイドが読めなくなるため） |
 | `.claude/skills/write-article/` | 記事を1本書いて公開するまでの手順と公開前ゲート |
+| `.claude/skills/{kw,cs,oc,pm}-*/` | 外部から取り込んだ SEO・マーケティング・企画の skill（MIT・Apache-2.0）。一覧と出典は `.claude/skills/VENDORED.md`。本文は編集しない |
 | `content/articles/<slug>.md` | 記事の原稿。公開中の状態は EmDash、原稿と経緯はこのリポジトリが持ちます |
 | `logs/<slug>/` | コードの実行ログ、lint の結果、キーワードを選んだ理由、checklist の各項目の根拠 |
 | `keywords/<講座のキーワード>.csv` | ラッコキーワードから書き出した CSV。ユーザーはログインするだけで、書き出しと選定は Claude が行う |
