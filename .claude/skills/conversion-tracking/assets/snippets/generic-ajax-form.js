@@ -89,14 +89,19 @@
       // evaluate() before this runs, and hard rejection wording here means a
       // reused status area is showing a failure.
       if (/success|confirmation|thank/i.test(cls + ' ' + hook)) {
+        // A reused status area keeps its success class while showing a
+        // validation failure ("Email is required"). Field-shaped required
+        // messages are rejections; completion prose like "No further action
+        // is required." is not, because it names no field.
         if (/\berror\b|\binvalid\b|try again|please enter|please fill/i.test(text)) return false;
+        if (/\b(this field|email|e-mail|name|password|phone|your [a-z]+) is required/i.test(text)) return false;
         return true;
       }
 
       // No structural marker: judge by the wording. Rejection wording is
       // narrowed to validation-error shapes, so a plain confirmation that
       // happens to mention "required" is not misread as a rejection.
-      if (/\berror\b|\binvalid\b|try again|please enter|please fill|this field is required/i.test(text)) return false;
+      if (/\berror\b|\binvalid\b|try again|please enter|please fill|this field is required|\b(email|e-mail|name|password|phone|your [a-z]+) is required/i.test(text)) return false;
 
       if (!text || text.length > 300) return false;
       return /thank you|thanks|success|received|we'?ll be in touch|message sent|submitted/i.test(text);

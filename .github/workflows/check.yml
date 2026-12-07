@@ -39,6 +39,10 @@ jobs:
       - name: npm run check:samples
         run: npm run check:samples
 
+      # recipe の埋め込みが snippet からずれると利用者が古い誤計測を取り込む
+      - name: check recipes match snippets
+        run: python3 .claude/skills/conversion-tracking/scripts/check_recipes.py
+
       # develop への push では origin/develop が HEAD と同じで、npm run check の secret-scan は
       # 0 ファイルで通ってしまう。push は直前の commit、PR は base ブランチと比べ直し、0 ファイルなら落とす。
       # push の before は、新しい ref の最初の push ですべて 0 になり、force-push では履歴に無いこともある。
