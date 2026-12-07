@@ -153,7 +153,7 @@ SOFTWARE.
 ## marketingskills（`.claude/skills/<名前>/`）
 
 - 出典: coreyhaines31/marketingskills — https://github.com/coreyhaines31/marketingskills （`skills/<名前>`）
-- 取り込んだ版: ai-seo・content-strategy・copy-editing・copywriting・schema・seo-audit・site-architecture は commit `2bf95edb4ebd37198ab7fd18b99ba95c2145ec64`（`skills-lock.json` に記録）。emails・lead-magnets・cro・offers・launch・analytics・conversion-tracking・popups・marketing-psychology は commit `68882ca594fc09dccb6385118df4b06ded66a26e`（2026-12-05 に追加。`skills-lock.json` には入れていない）。
+- 取り込んだ版: ai-seo・content-strategy・copy-editing・copywriting・schema・seo-audit・site-architecture は commit `2bf95edb4ebd37198ab7fd18b99ba95c2145ec64`（`skills-lock.json` に記録）。emails・lead-magnets・cro・offers・launch・analytics・conversion-tracking・popups・marketing-psychology は commit `68882ca594fc09dccb6385118df4b06ded66a26e`（`skills-lock.json` に記録）。
 - ライセンス: MIT。上流の skill フォルダに LICENSE が無いので、上流リポジトリの LICENSE を次に全文で残す。
 - 変更: なし。各 skill が参照する上流のパック直下の `tools/` は取り込んでいないので、そこへのリンクは切れている。別の skill への案内（cold-email、onboarding、marketing-ideas、pricing、ab-testing、ads、attribution、sales-enablement、sms、free-tools、signup など）も、その skill を取り込んでいないので切れている。
 
