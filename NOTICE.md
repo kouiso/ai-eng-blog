@@ -153,9 +153,9 @@ SOFTWARE.
 ## marketingskills（`.claude/skills/<名前>/`）
 
 - 出典: coreyhaines31/marketingskills — https://github.com/coreyhaines31/marketingskills （`skills/<名前>`）
-- 取り込んだ版: ai-seo・content-strategy・copy-editing・copywriting・schema・seo-audit・site-architecture は commit `2bf95edb4ebd37198ab7fd18b99ba95c2145ec64`（`skills-lock.json` に記録）。emails・lead-magnets・cro・offers・launch・analytics・conversion-tracking・popups・marketing-psychology は commit `68882ca594fc09dccb6385118df4b06ded66a26e`（`skills-lock.json` に記録）。
+- 取り込んだ版: ai-seo・content-strategy・copy-editing・copywriting・schema・seo-audit・site-architecture は commit `2bf95edb4ebd37198ab7fd18b99ba95c2145ec64`（`skills-lock.json` に記録）。emails・lead-magnets・cro・offers・launch・analytics・popups・marketing-psychology は commit `68882ca594fc09dccb6385118df4b06ded66a26e`（`skills-lock.json` に記録）。conversion-tracking も同じ commit を土台にするが、下記の修正を含むため `skills-lock.json` ではこのリポジトリ内のコピーを正本にする local source として記録している。
 - ライセンス: MIT。上流の skill フォルダに LICENSE が無いので、上流リポジトリの LICENSE を次に全文で残す。
-- 変更: なし。各 skill が参照する上流のパック直下の `tools/` は取り込んでいないので、そこへのリンクは切れている。別の skill への案内（cold-email、onboarding、marketing-ideas、pricing、ab-testing、ads、attribution、sales-enablement、sms、free-tools、signup など）も、その skill を取り込んでいないので切れている。
+- 変更: conversion-tracking では、汎用 AJAX フォーム検出が `role="alert"` の成功通知を拒否と誤判定しないようにし、テキストノード更新も監視する。確認ページ検出では、既定で同一タブのキャンセルされていないフォーム送信から 120 秒以内の 1 回だけ計測し、直接訪問・再読み込み・履歴移動を成果にしない。GTM detect recipe と説明文もその内容に合わせた。他の skill は上流から変更していない。各 skill が参照する上流のパック直下の `tools/` は取り込んでいないので、そこへのリンクは切れている。別の skill への案内（cold-email、onboarding、marketing-ideas、pricing、ab-testing、ads、attribution、sales-enablement、sms、free-tools、signup など）も、その skill を取り込んでいないので切れている。
 
 ```text
 MIT License

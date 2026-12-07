@@ -46,7 +46,7 @@
   function hasVisibleError(root) {
     try {
       var nodes = root.querySelectorAll(
-        '[aria-invalid="true"], .error, .is-invalid, [class*="error"], [role="alert"]'
+        '[aria-invalid="true"], .error, .is-invalid, [class*="error"]'
       );
       for (var i = 0; i < nodes.length; i++) {
         if (isHidden(nodes[i])) continue;
@@ -56,6 +56,15 @@
       }
     } catch (e) { /* fall through */ }
     return false;
+  }
+
+  function candidateElement(node) {
+    if (!node) return null;
+    if (node.nodeType === 1) return node;
+    if (node.nodeType === 3 && node.parentNode && node.parentNode.nodeType === 1) {
+      return node.parentNode;
+    }
+    return null;
   }
 
   function looksLikeSuccess(node) {
@@ -105,7 +114,7 @@
       // A visible error anywhere in the form means rejection. Give up.
       if (hasVisibleError(formEl)) { stop(); return; }
       for (var k = 0; k < nodes.length; k++) {
-        if (looksLikeSuccess(nodes[k])) {
+        if (looksLikeSuccess(candidateElement(nodes[k]))) {
           fire(formEl);
           stop();
           return;
@@ -119,7 +128,9 @@
         for (var a = 0; a < mutations.length; a++) {
           var m = mutations[a];
           for (var b = 0; b < m.addedNodes.length; b++) added.push(m.addedNodes[b]);
-          if (m.type === 'attributes' && m.target) added.push(m.target);
+          if ((m.type === 'attributes' || m.type === 'characterData') && m.target) {
+            added.push(m.target);
+          }
         }
         if (added.length) evaluate(added);
       });
@@ -127,7 +138,7 @@
       // is still seen. Falls back to the form itself.
       var scope = formEl.parentNode || formEl;
       observer.observe(scope, {
-        childList: true, subtree: true,
+        childList: true, subtree: true, characterData: true,
         attributes: true, attributeFilter: ['class', 'style', 'hidden', 'aria-hidden']
       });
     } catch (e) {

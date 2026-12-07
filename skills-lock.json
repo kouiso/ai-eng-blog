@@ -44,11 +44,9 @@
       "computedHash": "94a23ddb279c20ea8c7c7751eb07f548c855a5287aed8983f31e63b49e7dbf1a"
     },
     "conversion-tracking": {
-      "source": "coreyhaines31/marketingskills",
-      "commit": "68882ca594fc09dccb6385118df4b06ded66a26e",
-      "sourceType": "github",
-      "skillPath": "skills/conversion-tracking/SKILL.md",
-      "computedHash": "9f52aa3610b02de044fad49b13a453dda57df315f821723c2c38b58a84d6e628"
+      "source": "./.claude/skills/conversion-tracking",
+      "sourceType": "local",
+      "computedHash": "6c010ed7cfc5997418fd8da37a17c33fe4d73370e9a96609448796038a3f3f9f"
     },
     "copy-editing": {
       "source": "coreyhaines31/marketingskills",

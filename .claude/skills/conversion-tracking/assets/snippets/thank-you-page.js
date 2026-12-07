@@ -1,5 +1,5 @@
 /*! Thank-you page conversion detection (MIT)
- *  Detects: arrival on a confirmation page. Pushes dataLayer event: thank_you_page_view
+ *  Detects: confirmation-page arrival after a same-tab form submit. Pushes dataLayer event: thank_you_page_view
  *  From the conversion-tracking skill in Marketing Skills */
 (function () {
   if (window.__ctDetectThankYouPage) return;
@@ -19,10 +19,56 @@
   ];
 
   // Set true only if your confirmation page is genuinely reachable more than
-  // once per conversion and you want every view counted. Leave false.
+  // once per conversion and you want every view counted. Leave false. The
+  // submit marker below is not required in that mode.
   var COUNT_EVERY_VIEW = false;
 
+  // A confirmation view counts only after an uncanceled first-party form
+  // submit in this tab. Without that handoff, a bookmark or typed visit to
+  // the confirmation page is indistinguishable from a real redirect and would
+  // count as a lead. Forms inside a cross-origin frame or hosted on an
+  // external processor cannot set this marker. When a first-party form posts
+  // out and returns, the marker still proves only the submit; use the tool's
+  // own success event or a server-side send where rejection matters.
+  var SUBMIT_KEY = '__ctThankYouSubmitV1';
+  var SUBMIT_TTL_MS = 120000;
+
   var fired = {};
+
+  function storeSubmitMarker() {
+    try {
+      window.sessionStorage.setItem(SUBMIT_KEY, JSON.stringify({
+        time: Date.now(),
+        path: window.location.pathname
+      }));
+    } catch (e) { /* storage unavailable — the confirmation stays uncounted */ }
+  }
+
+  function takeSubmitMarker() {
+    try {
+      var raw = window.sessionStorage.getItem(SUBMIT_KEY);
+      if (!raw) return false;
+      window.sessionStorage.removeItem(SUBMIT_KEY);
+      var marker = JSON.parse(raw);
+      if (!marker || typeof marker.time !== 'number') return false;
+      if (Date.now() < marker.time || Date.now() - marker.time > SUBMIT_TTL_MS) return false;
+      return typeof marker.path !== 'string' || marker.path !== window.location.pathname;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  document.addEventListener('submit', function (event) {
+    try {
+      var form = event && event.target;
+      if (!form || (form.tagName || '').toLowerCase() !== 'form') return;
+      if (event.defaultPrevented) return;
+      if (typeof form.checkValidity === 'function' && form.checkValidity() === false) return;
+      storeSubmitMarker();
+    } catch (e) {
+      // Never throw back into the page's own form handling.
+    }
+  }, false);
 
   // The browser already knows whether this page load is a refresh or a
   // back/forward return rather than a fresh arrival. Navigation Timing
@@ -54,16 +100,16 @@
 
   function check(pageLoad) {
     try {
+      var handoff = COUNT_EVERY_VIEW ? true : takeSubmitMarker();
       var path = window.location.pathname;
       var matched = matches(path);
       if (!matched) return;
 
-      // Keyed on the full path so two different confirmations still both
-      // count. Within one page lifetime (a single-page app changing routes)
-      // this object is the guard. It starts over on every page load, so a
-      // refresh or a back-button return to the confirmation page would count
-      // a second conversion for the same lead; the browser's navigation type
-      // tells those apart from a new arrival.
+      // The submit handoff is consumed by the next page or route, even when
+      // that page is not a confirmation. An unrelated earlier submit cannot
+      // arm a later direct visit. The in-memory guard then covers repeated
+      // route checks in a single-page app.
+      if (!COUNT_EVERY_VIEW && !handoff) return;
       if (!COUNT_EVERY_VIEW && fired[path]) return;
       fired[path] = true;
       if (!COUNT_EVERY_VIEW && pageLoad === true && isRepeatPageLoad()) return;
