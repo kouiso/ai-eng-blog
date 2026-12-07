@@ -23,9 +23,10 @@
   // submit marker below is not required in that mode.
   var COUNT_EVERY_VIEW = false;
 
-  // A confirmation view counts only after an uncanceled first-party form
-  // submit in this tab. Without that handoff, a bookmark or typed visit to
-  // the confirmation page is indistinguishable from a real redirect and would
+  // A confirmation view counts only after a first-party form submit in this
+  // tab, including single-page-app submits whose navigation the page itself
+  // cancels. Without that handoff, a bookmark or typed visit to the
+  // confirmation page is indistinguishable from a real redirect and would
   // count as a lead. Forms inside a cross-origin frame or hosted on an
   // external processor cannot set this marker. When a first-party form posts
   // out and returns, the marker still proves only the submit; use the tool's
@@ -58,17 +59,30 @@
     }
   }
 
+  // Capture phase, on purpose. React 17+ listens at the root element and
+  // Vue's @submit.prevent listens on the form itself, so by the time a
+  // bubble-phase document listener runs, their preventDefault has already
+  // landed and defaultPrevented reads true — yet the form IS being submitted
+  // (via fetch) and the router will push the confirmation path. Listening in
+  // the capture phase means the marker is written before the page's own
+  // handlers can cancel the navigation. The marker only pays out when a
+  // confirmation path actually arrives within SUBMIT_TTL_MS, and any other
+  // route change consumes it, so a submit that leads nowhere cannot arm a
+  // later typed visit for long.
   document.addEventListener('submit', function (event) {
     try {
       var form = event && event.target;
       if (!form || (form.tagName || '').toLowerCase() !== 'form') return;
-      if (event.defaultPrevented) return;
+      // No defaultPrevented check: at capture time the page's own handlers
+      // have not run yet, so it cannot tell a canceled submit from a normal
+      // SPA one. The validity gate, the TTL and the consume-on-any-route
+      // semantics bound what the marker can pay for.
       if (typeof form.checkValidity === 'function' && form.checkValidity() === false) return;
       storeSubmitMarker();
     } catch (e) {
       // Never throw back into the page's own form handling.
     }
-  }, false);
+  }, true);
 
   // The browser already knows whether this page load is a refresh or a
   // back/forward return rather than a fresh arrival. Navigation Timing

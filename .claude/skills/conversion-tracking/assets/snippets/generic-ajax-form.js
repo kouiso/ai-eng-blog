@@ -78,17 +78,25 @@
       var hook = (node.getAttribute && node.getAttribute('data-hook')) || '';
       if (/error|invalid/i.test(cls + ' ' + hook)) return false;
 
-      // Read the visible text before trusting a success-looking class or hook.
-      // A pre-existing status area often keeps that class while it says
-      // "Submitting…" or later shows a rejection.
       var text = (node.textContent || '').trim();
-      if (/error|required|invalid|try again|please enter|please fill/i.test(text)) return false;
       // Still in flight, not done.
       if (/^(submitting|sending|loading|processing|please wait|one moment)\b/i.test(text)) return false;
 
-      // Structural marker the tool itself stamped. Strongest signal here once
-      // hidden and in-flight/rejection text have been ruled out.
-      if (/success|confirmation|thank/i.test(cls + ' ' + hook)) return true;
+      // Structural marker the tool itself stamped. Trusted ahead of the
+      // wording check, because confirmation prose legitimately contains words
+      // like "required" ("No further action is required.") that are not
+      // validation errors. A visible error element still stops evaluation in
+      // evaluate() before this runs, and hard rejection wording here means a
+      // reused status area is showing a failure.
+      if (/success|confirmation|thank/i.test(cls + ' ' + hook)) {
+        if (/\berror\b|\binvalid\b|try again|please enter|please fill/i.test(text)) return false;
+        return true;
+      }
+
+      // No structural marker: judge by the wording. Rejection wording is
+      // narrowed to validation-error shapes, so a plain confirmation that
+      // happens to mention "required" is not misread as a rejection.
+      if (/\berror\b|\binvalid\b|try again|please enter|please fill|this field is required/i.test(text)) return false;
 
       if (!text || text.length > 300) return false;
       return /thank you|thanks|success|received|we'?ll be in touch|message sent|submitted/i.test(text);

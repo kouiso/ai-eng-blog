@@ -108,9 +108,10 @@ function loadGenericPage() {
 	const observers: MockMutationObserver[] = [];
 	const listeners: Record<string, Listener[]> = {};
 	let nextId = 1;
+	const dataLayer: DataLayerEvent[] = [];
 	const window = {
 		location: { pathname: "/contact" },
-		dataLayer: [] as DataLayerEvent[],
+		dataLayer,
 		setTimeout(fn: () => void, ms: number) {
 			const id = nextId++;
 			timers.push({ id, fn, ms });
@@ -276,6 +277,31 @@ describe("conversion-tracking generic-ajax-form.js", () => {
 		page.elapse(8000);
 		expect(page.dataLayer.filter((event) => event.event === "form_submitted")).toHaveLength(0);
 	});
+
+	it("親が非表示なら中の表示された成功要素では発火しない", () => {
+		const page = loadGenericPage();
+		const container = element("div");
+		const form = element("form", { id: "contact", name: "contact" });
+		page.appendChild(container, form);
+		page.submit(form);
+		const hiddenWrap = element("div");
+		hiddenWrap.hidden = true;
+		page.appendChild(form, hiddenWrap);
+		page.appendChild(hiddenWrap, element("div", { className: "success-message", textContent: "Thank you" }));
+		page.elapse(8000);
+		expect(page.dataLayer.filter((event) => event.event === "form_submitted")).toHaveLength(0);
+	});
+
+	it("success クラスの完了通知に required を含む文があっても成果にする", () => {
+		const page = loadGenericPage();
+		const container = element("div");
+		const form = element("form", { id: "contact", name: "contact" });
+		page.appendChild(container, form);
+		page.submit(form);
+		page.appendChild(form, element("div", { className: "success", textContent: "Thanks! No further action is required." }));
+		page.elapse(8000);
+		expect(page.dataLayer.filter((event) => event.event === "form_submitted")).toHaveLength(1);
+	});
 });
 
 function createSessionStorage() {
@@ -303,9 +329,10 @@ function openThankYouTab(code = thankYouSnippet) {
 			const listeners: Record<string, Listener[]> = {};
 			const docListeners: Record<string, Listener[]> = {};
 			const location = { pathname };
+			const dataLayer: DataLayerEvent[] = [];
 			const window = {
 				location,
-				dataLayer: [] as DataLayerEvent[],
+				dataLayer,
 				sessionStorage,
 				history: {
 					pushState(_state: unknown, _title: unknown, url: string) {
@@ -390,11 +417,12 @@ describe("conversion-tracking thank-you-page.js", () => {
 		expect(tab.load("/thank-you", "navigate").count()).toBe(0);
 	});
 
-	it("キャンセルされた AJAX 送信では引き継ぎを残さない", () => {
+	it("preventDefault された SPA の送信でも引き継ぎを残し確認ページを1回数える", () => {
 		const tab = openThankYouTab();
-		const formPage = tab.load("/contact", "navigate");
-		formPage.submit(true, true);
-		expect(tab.load("/thank-you", "navigate").count()).toBe(0);
+		const page = tab.load("/contact", "navigate");
+		page.submit(true, true);
+		page.pushState("/thank-you");
+		expect(page.count()).toBe(1);
 	});
 
 	it("送信の引き継ぎは1回だけ使い、再読み込みでは再計上しない", () => {
@@ -422,7 +450,7 @@ describe("conversion-tracking thank-you-page.js", () => {
 	it("SPA のフォーム送信後の確認ページ遷移を1回数え、戻る操作では再計上しない", () => {
 		const tab = openThankYouTab();
 		const page = tab.load("/contact", "navigate");
-		page.submit();
+		page.submit(true, true);
 		page.pushState("/thank-you");
 		expect(page.count()).toBe(1);
 		page.pushState("/pricing");
