@@ -46,7 +46,7 @@
     "conversion-tracking": {
       "source": "./.claude/skills/conversion-tracking",
       "sourceType": "local",
-      "computedHash": "6c010ed7cfc5997418fd8da37a17c33fe4d73370e9a96609448796038a3f3f9f"
+      "computedHash": "ccd21145737ce10858b711dd67a220349a92acc6af7fde3d8a2b3ba759a4e88b"
     },
     "copy-editing": {
       "source": "coreyhaines31/marketingskills",

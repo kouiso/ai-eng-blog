@@ -30,12 +30,14 @@
 
   function isHidden(el) {
     try {
-      if (el.hidden) return true;
-      if (el.getAttribute && el.getAttribute('aria-hidden') === 'true') return true;
-      var view = el.ownerDocument && el.ownerDocument.defaultView;
-      if (view && view.getComputedStyle) {
-        var cs = view.getComputedStyle(el);
-        if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return true;
+      for (var node = el; node && node.nodeType === 1; node = node.parentNode) {
+        if (node.hidden) return true;
+        if (node.getAttribute && node.getAttribute('aria-hidden') === 'true') return true;
+        var view = node.ownerDocument && node.ownerDocument.defaultView;
+        if (view && view.getComputedStyle) {
+          var cs = view.getComputedStyle(node);
+          if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return true;
+        }
       }
     } catch (e) { /* fall through */ }
     return false;
@@ -70,18 +72,25 @@
   function looksLikeSuccess(node) {
     if (!node || node.nodeType !== 1) return false;
     try {
+      if (isHidden(node)) return false;
+
       var cls = (typeof node.className === 'string' ? node.className : '') || '';
       var hook = (node.getAttribute && node.getAttribute('data-hook')) || '';
       if (/error|invalid/i.test(cls + ' ' + hook)) return false;
 
-      // Structural marker the tool itself stamped. Strongest signal here.
-      if (/success|confirmation|thank/i.test(cls + ' ' + hook)) return true;
-
+      // Read the visible text before trusting a success-looking class or hook.
+      // A pre-existing status area often keeps that class while it says
+      // "Submitting…" or later shows a rejection.
       var text = (node.textContent || '').trim();
-      if (!text || text.length > 300) return false;
       if (/error|required|invalid|try again|please enter|please fill/i.test(text)) return false;
       // Still in flight, not done.
       if (/^(submitting|sending|loading|processing|please wait|one moment)\b/i.test(text)) return false;
+
+      // Structural marker the tool itself stamped. Strongest signal here once
+      // hidden and in-flight/rejection text have been ruled out.
+      if (/success|confirmation|thank/i.test(cls + ' ' + hook)) return true;
+
+      if (!text || text.length > 300) return false;
       return /thank you|thanks|success|received|we'?ll be in touch|message sent|submitted/i.test(text);
     } catch (e) {
       return false;

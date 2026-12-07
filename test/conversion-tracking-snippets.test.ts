@@ -236,6 +236,46 @@ describe("conversion-tracking generic-ajax-form.js", () => {
 	it("既存テキストの characterData 更新でも親要素を成功判定する", () => {
 		expect(renderGeneric({ response: "success-text", mutateExisting: "change" })).toBe(1);
 	});
+
+	function submitWithExistingSuccessStatus() {
+		const page = loadGenericPage();
+		const container = element("div");
+		const form = element("form", { id: "contact", name: "contact" });
+		page.appendChild(container, form);
+		const status = element("p", { className: "success-message", textContent: "" });
+		page.appendChild(form, status);
+		page.submit(form);
+		return { page, status };
+	}
+
+	it("成功クラスの通知欄が送信中の文言では発火せず、後の成功文言で発火する", () => {
+		const { page, status } = submitWithExistingSuccessStatus();
+		page.changeText(status, "Submitting…");
+		expect(page.dataLayer.filter((event) => event.event === "form_submitted")).toHaveLength(0);
+		page.changeText(status, "Thank you");
+		expect(page.dataLayer.filter((event) => event.event === "form_submitted")).toHaveLength(1);
+	});
+
+	it("送信中の文言のあとに拒否の文言が出た場合は発火しない", () => {
+		const { page, status } = submitWithExistingSuccessStatus();
+		page.changeText(status, "Submitting…");
+		page.changeText(status, "Please try again");
+		page.elapse(8000);
+		expect(page.dataLayer.filter((event) => event.event === "form_submitted")).toHaveLength(0);
+	});
+
+	it("非表示の成功要素だけでは発火しない", () => {
+		const page = loadGenericPage();
+		const container = element("div");
+		const form = element("form", { id: "contact", name: "contact" });
+		page.appendChild(container, form);
+		page.submit(form);
+		const hiddenSuccess = element("div", { className: "success-message", textContent: "Thank you" });
+		hiddenSuccess.hidden = true;
+		page.appendChild(form, hiddenSuccess);
+		page.elapse(8000);
+		expect(page.dataLayer.filter((event) => event.event === "form_submitted")).toHaveLength(0);
+	});
 });
 
 function createSessionStorage() {

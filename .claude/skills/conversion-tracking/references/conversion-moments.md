@@ -224,7 +224,7 @@ whole categories of business.
 |---|---|---|
 | `phone-click` | Click on a `tel:` link | **The most under-tracked conversion there is.** For a plumber, a dentist, a roofer or a lawyer, the conversion *is* the phone call and no form exists. Counts intent, not answered calls; use a call tracking number if you need answered-call accuracy |
 | `thank-you-page` | Confirmation-page arrival after a same-tab first-party form submit | Edit the path list at the top. Handles single-page apps by watching history changes, which matters because a React or Next site changes URL without a pageview and a thank-you page trigger silently counts zero. Direct visits need the one-time submit handoff; cross-origin frames and external processors need their own success event or server-side tracking |
-| `generic-ajax-form` | Inline success after an AJAX submit | The long tail of unknown form tools. Refuses to fire on submit alone: it waits for a success signal and bails if a visible validation error appears. Weaker than a named detector, so always prefer one when it exists |
+| `generic-ajax-form` | Inline success after an AJAX submit | The long tail of unknown form tools. Refuses to fire on submit alone: it waits for a visible success signal, ignores hidden success markup and in-flight or rejection text, and bails if a visible validation error appears. Weaker than a named detector, so always prefer one when it exists |
 | `file-download` | Click on a document or media link | Price lists, brochures, spec sheets. GA4 already collects this natively; use it when you need the signal in Google Ads or Meta, which do not |
 
 ## 3. The long tail
