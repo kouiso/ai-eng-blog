@@ -58,7 +58,8 @@ def code_block_lines(text: str) -> set[int]:
         path = Path(tmp) / "gate.md"
         # code-blocks.mjs は1行目が --- なら次の --- までを記事の frontmatter として外してから読む。gate.md に frontmatter は無いので、
         # 先頭に空行を1行足して外させない（空行を足しても CommonMark の読み方は変わらない）。返ってきた行の番号は1つ戻す
-        path.write_text("\n" + text, encoding="utf-8", newline="\n")
+        with path.open("w", encoding="utf-8", newline="\n") as f:
+            f.write("\n" + text)
         try:
             r = subprocess.run(["node", str(CODE_BLOCKS_JS), str(path)], capture_output=True, text=True, encoding="utf-8")
         except OSError as e:
