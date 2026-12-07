@@ -29,6 +29,7 @@ Cloudflare のダッシュボードでの操作と、パスキーを登録する
    - ビルドのログが成功で終わり、`https://ai-eng-blog.kouiso.workers.dev/` が表示されることを確かめます。
 4. すぐに管理画面を開く
    - `https://ai-eng-blog.kouiso.workers.dev/_emdash/admin` を開きます。手順 1 の URL と完全に同じアドレスで開きます。パスキーは作ったアドレスでしか使えません（https://docs.emdashcms.com/guides/authentication/ ）。
+   - `/_emdash` 以下には Basic 認証が掛かっています。ユーザー名とパスワードはどちらも 1Password の「ai-eng-blog 管理画面 Basic 認証」に入っています。ブラウザの認証ダイアログに入れます。理由と仕組みは [docs/decisions/admin-basic-auth.md](./docs/decisions/admin-basic-auth.md) にあります。
    - 「Set up your site」のセットアップ画面が出たら、手順 5 に進みます。
    - **次のどちらかになったら、そこで止めます。** セットアップ画面が出ずにサインイン画面になった場合と、自分の知らない管理者がいる場合です。どちらも、自分より先に誰かがセットアップを終えたことを意味します。記事は公開せず、MCP もつながず、下の「D1 を作り直す」に進みます。
 5. 最初の管理者を作る
