@@ -325,13 +325,13 @@ describe("conversion-tracking generic-ajax-form.js", () => {
 		expect(page.dataLayer.filter((event) => event.event === "form_submitted")).toHaveLength(0);
 	});
 
-	it("クラスの無い欄の this field is required は成果にしない", () => {
+	it("クラスの無い欄で成功の語を含む必須エラーは成果にしない", () => {
 		const page = loadGenericPage();
 		const container = element("div");
 		const form = element("form", { id: "contact", name: "contact" });
 		page.appendChild(container, form);
 		page.submit(form);
-		page.appendChild(form, element("div", { textContent: "this field is required" }));
+		page.appendChild(form, element("div", { textContent: "Thanks! Email is required" }));
 		page.elapse(8000);
 		expect(page.dataLayer.filter((event) => event.event === "form_submitted")).toHaveLength(0);
 	});
