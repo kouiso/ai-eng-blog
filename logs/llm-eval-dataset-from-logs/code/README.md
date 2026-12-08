@@ -9,7 +9,7 @@
 | `build-cases.ts` | 「build-cases.ts はログを読んでテストケースを選ぶ」 |
 | `check-cases.ts` | 「改行を含む回答も1行に収まる」 |
 
-記事と1文字も違わないことは `../lint/check-code-and-outputs.py`（当時の記事ごとの検査。PR #128 で削除。現行の共通検査は scripts/check-article.py） で確かめたものです（結果は `../lint/check-code-and-outputs.txt`）。依存パッケージは無いので `npm install` はしません。`logs.jsonl` は手で作ったログの見本で、実際のアプリのログでもモデルの出力でもありません。8行目は、書き込みの途中で切れた行の見本として、わざと JSON の途中で切っています。メールアドレスは例示用に予約された `example.com` のものです。
+記事と1文字も違わないことは `../lint/check-code-and-outputs.py`（当時の検査。PR #128 で削除。現行は scripts/check-article.py）で確かめたものです（結果は `../lint/check-code-and-outputs.txt`）。依存パッケージは無いので `npm install` はしません。`logs.jsonl` は手で作ったログの見本で、実際のアプリのログでもモデルの出力でもありません。8行目は、書き込みの途中で切れた行の見本として、わざと JSON の途中で切っています。メールアドレスは例示用に予約された `example.com` のものです。
 
 `extra/` は記事に載せない確認用です。
 

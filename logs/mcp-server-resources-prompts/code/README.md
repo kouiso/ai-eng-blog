@@ -8,7 +8,7 @@
 | `server.ts` | 「2. Resource は URI を決めて registerResource で登録する」 |
 | `check.ts` | 「4. SDK のクライアントで一覧と取得を確かめる」 |
 
-記事と1文字も違わないことは `../lint/check-code-and-outputs.py`（当時の記事ごとの検査。PR #128 で削除。現行の共通検査は scripts/check-article.py） で確かめたものです（結果は `../lint/check-code-and-outputs.txt`、ALL OK）。`node_modules` はルートの `.gitignore` で除外されるので、ここには置いていません。
+記事と1文字も違わないことは `../lint/check-code-and-outputs.py`（当時の検査。PR #128 で削除。現行は scripts/check-article.py）で確かめたものです（結果は `../lint/check-code-and-outputs.txt`、ALL OK）。`node_modules` はルートの `.gitignore` で除外されるので、ここには置いていません。
 
 `extra/` は記事に載せない確認用です。
 

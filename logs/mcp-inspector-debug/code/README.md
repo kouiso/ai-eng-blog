@@ -7,7 +7,7 @@
 | `package.json` | 「1. 調べるサーバーは server.ts の1ファイル」 |
 | `server.ts` | 同上 |
 
-記事と1文字も違わないことは `../lint/check-code-and-outputs.py`（当時の記事ごとの検査。PR #128 で削除。現行の共通検査は scripts/check-article.py） で確かめたものです（結果は `../lint/check-code-and-outputs.txt`、ALL OK）。`node_modules` はルートの `.gitignore` で除外されるので、ここには置いていません。
+記事と1文字も違わないことは `../lint/check-code-and-outputs.py`（当時の検査。PR #128 で削除。現行は scripts/check-article.py）で確かめたものです（結果は `../lint/check-code-and-outputs.txt`、ALL OK）。`node_modules` はルートの `.gitignore` で除外されるので、ここには置いていません。
 
 `extra/` は記事に載せない確認用です。
 

@@ -1,6 +1,6 @@
 # code: rag-answer-with-citations-claude
 
-記事に載せたコードとコマンドを、記事に書いた形のまま置いている。記事のコードブロックとの一致は `../lint/check-code-and-outputs.py`（当時の記事ごとの検査。PR #128 で削除。現行の共通検査は scripts/check-article.py） で確かめた（結果は `../lint/check-code-and-outputs.txt`、ALL OK）。
+記事に載せたコードとコマンドを、記事に書いた形のまま置いている。記事のコードブロックとの一致は `../lint/check-code-and-outputs.py`（当時の検査。PR #128 で削除。現行は scripts/check-article.py）で確かめた（結果は `../lint/check-code-and-outputs.txt`、ALL OK）。
 
 | ファイル | 記事での扱い |
 |---|---|

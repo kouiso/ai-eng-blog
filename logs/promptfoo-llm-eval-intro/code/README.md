@@ -31,4 +31,4 @@
 ## 補足
 
 - 書き始める前の試し（同じ設定で、ラベルの名前が違う版）を、同じ日に別のフォルダで数回動かした。その出力は記事にもログにも使っていない。ラベルの名前を変えたあとで `run-all.sh` を最初から動かし直し、記事の出力はすべてその実行のログから写した。
-- このリポジトリの環境では `*.log` を Read ツールと `cat` で開けない設定になっている。そのため `run-all.sh` は保存と同時に同じ内容を標準出力にも出し（`tee`）、その表示から記事に写した。写した結果が1文字も違わないことは `lint/check-code-and-outputs.py`（当時の記事ごとの検査。PR #128 で削除。現行の共通検査は scripts/check-article.py） で確かめた（`lint/check-code-and-outputs.txt` が ALL OK）。
+- このリポジトリの環境では `*.log` を Read ツールと `cat` で開けない設定になっている。そのため `run-all.sh` は保存と同時に同じ内容を標準出力にも出し（`tee`）、その表示から記事に写した。写した結果が1文字も違わないことは `lint/check-code-and-outputs.py`（当時の検査。PR #128 で削除。現行は scripts/check-article.py）で確かめた（`lint/check-code-and-outputs.txt` が ALL OK）。

@@ -28,7 +28,7 @@ rm -rf llm-json-parse
 log_run 01 "node -v"
 mkdir llm-json-parse
 cd llm-json-parse
-# 記事のコードブロックを、記事に書いたファイル名でそのまま置く（code/ は記事と1文字も違わないことを check-code-and-outputs.py（当時の記事ごとの検査。PR #128 で削除。現行の共通検査は scripts/check-article.py） で確かめた）
+# 記事のコードブロックを、記事に書いたファイル名でそのまま置く（code/ は記事と1文字も違わないことを check-code-and-outputs.py（当時の検査。PR #128 で削除。現行は scripts/check-article.py）で確かめた）
 cp "$CODE_DIR"/package.json "$CODE_DIR"/samples.ts "$CODE_DIR"/reproduce.ts \
    "$CODE_DIR"/extract-json.ts "$CODE_DIR"/fix.ts "$CODE_DIR"/naive-repair.ts \
    "$CODE_DIR"/stop-reason.ts .

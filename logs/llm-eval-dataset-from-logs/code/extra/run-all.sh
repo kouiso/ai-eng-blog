@@ -28,7 +28,7 @@ rm -rf eval-dataset typecheck missing-field
 log_run 01 "node -v"
 mkdir eval-dataset
 cd eval-dataset
-# 記事のコードブロックを、記事に書いたファイル名でそのまま置く（code/ は記事と1文字も違わないことを check-code-and-outputs.py（当時の記事ごとの検査。PR #128 で削除。現行の共通検査は scripts/check-article.py） で確かめた）
+# 記事のコードブロックを、記事に書いたファイル名でそのまま置く（code/ は記事と1文字も違わないことを check-code-and-outputs.py（当時の検査。PR #128 で削除。現行は scripts/check-article.py）で確かめた）
 cp "$CODE_DIR"/package.json "$CODE_DIR"/logs.jsonl "$CODE_DIR"/build-cases.ts "$CODE_DIR"/check-cases.ts .
 log_run 02 "node build-cases.ts"
 log_run 03 "cat cases.jsonl"

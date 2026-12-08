@@ -52,4 +52,4 @@
 | `run/11` | `run/23` | `npm ls --depth=0` |
 | `run/12` | `run/24` | `npx tsc -v`（`Version 7.0.2`） |
 
-`lint/check-code-and-outputs.py`（当時の記事ごとの検査。PR #128 で削除。現行の共通検査は scripts/check-article.py） は、2026-11-10 からは `run/13`〜`21` と照合していた。
+`lint/check-code-and-outputs.py`（当時の検査。PR #128 で削除。現行は scripts/check-article.py）は、2026-11-10 からは `run/13`〜`21` と照合していた。

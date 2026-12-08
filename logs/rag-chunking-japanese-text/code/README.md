@@ -1,6 +1,6 @@
 # code: rag-chunking-japanese-text
 
-記事 `content/articles/rag-chunking-japanese-text.md` に載せたコードと1文字も違わないファイル。2026-10-31 に、記事のコードブロックから機械的に書き出し、最後の原稿との一致を `../lint/check-code-and-outputs.py`（当時の記事ごとの検査。PR #128 で削除。現行の共通検査は scripts/check-article.py） で確かめた（結果は `../lint/check-code-and-outputs.txt`、ALL OK）。
+記事 `content/articles/rag-chunking-japanese-text.md` に載せたコードと1文字も違わないファイル。2026-10-31 に、記事のコードブロックから機械的に書き出し、最後の原稿との一致を `../lint/check-code-and-outputs.py`（当時の検査。PR #128 で削除。現行は scripts/check-article.py）で確かめた（結果は `../lint/check-code-and-outputs.txt`、ALL OK）。
 
 | ファイル | 記事での位置 |
 |---|---|
