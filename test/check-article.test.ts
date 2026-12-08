@@ -341,16 +341,35 @@ describe("掲載コードとコマンドの照合", () => {
 		expect(r.out).toContain("別の質問");
 	});
 
+	it("表示用でないパイプの後段を変えたコマンドは落ちる", () => {
+		const r = check("outputs", "evidence-pipe-mismatch");
+		expect(r.code, r.out).toBe(1);
+		expect(r.out).toContain("[FAIL COMMAND]");
+		expect(r.out).toContain("grep 返金");
+	});
+
+	it("head のパイプも実行ログに無ければ落ちる", () => {
+		const r = check("outputs", "evidence-pipe-head-mismatch");
+		expect(r.code, r.out).toBe(1);
+		expect(r.out).toContain("[FAIL COMMAND]");
+		expect(r.out).toContain("head -n 1");
+	});
+
 	it("コードファイルの例外は path と reason つきで通る", () => {
 		const r = check("outputs", "evidence-code-exception");
 		expect(r.code, r.out).toBe(0);
 		expect(r.out).toContain("code files: 照合 1件、例外 1件");
 	});
 
-	it("npm init で作らない package.json は記事と違えば落ちる", () => {
+	it("npm init という本文だけでは package.json の照合を免除しない", () => {
 		const r = check("outputs", "evidence-package-mismatch");
 		expect(r.code, r.out).toBe(1);
 		expect(r.out).toContain("[FAIL CODE] code/package.json");
+	});
+
+	it("npm init で生成し本文に載せない package.json は対象外", () => {
+		const r = check("outputs", "evidence-package-generated");
+		expect(r.code, r.out).toBe(0);
 	});
 });
 

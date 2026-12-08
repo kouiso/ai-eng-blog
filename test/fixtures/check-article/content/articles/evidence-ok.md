@@ -16,7 +16,7 @@ npx tool eval \
   --flag "値"
 npm run build
 npm start
-node src/main.ts "返金はいつ？" | head -n 1
+node src/main.ts "返金はいつ？"|head -n 1
 ```
 
 ```ts
