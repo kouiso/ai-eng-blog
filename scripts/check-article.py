@@ -34,6 +34,12 @@ checklist とガイドに無い除外は入れない。数えないものは次�
     C31  em-dash `—` と罫線 `─` を使っていない（`──` は `─` の連続） (同上。checklist C31 の記号に合わせ、`―` U+2015 は数えない)
     C32  `：`+半角スペース、`／` を使っていない    (同上)
     OUTPUT  記事の出力ブロック（情報文字列の最初の語が text のフェンス。~~~、字下げ、属性つきも）が、run ログの出力部分に1字も違わず載っている
+    CODE    logs/<slug>/code の本文ファイルが、記事のコードブロックに1字も違わず載っている。
+            README.md と lockfile、extra/、隠しファイルは証跡の補助なので対象外。package.json は、run ログに npm init があり、
+            記事に name/version を持つ JSON として載せていない生成物なら対象外。
+            記事に全文を載せない証跡ファイルは exceptions の __code_files__ に path と理由を書く。
+    COMMAND 記事の bash/sh/shell ブロックのコマンドが、run ログの command にある。引用符の違い、改行、環境変数の前置き、
+            bash -c / sh -c の実行器はそろえて比べる。パイプも後段まで照合する。mkdir/cd/echo $? は出力を残さない補助なので件数だけ出す。
   候補（一覧に出すだけ）
     C16  文長に緩急がある                        (guides/03-anti-ai.md 4節「リズムの不在」)
     C26  用語が統一されている                    (guides/05-technical-writing.md「用語の統一」「表記の統一」)
@@ -44,6 +50,7 @@ import functools
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 
@@ -365,6 +372,312 @@ def load_exceptions(path, slug, res):
     return items
 
 
+# --- 掲載コードとコマンドの照合 ---------------------------------------------
+
+COMMAND_INFO = {"bash", "sh", "shell"}
+JSON_INFO = {"json", "jsonc", "json5"}
+GENERATED_CODE_FILES = {"README.md", "package-lock.json"}
+ENV_ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=\S+")
+
+
+def load_code_exceptions(path, slug, res):
+    if not os.path.exists(path):
+        return []
+    data = json.load(open(path, encoding="utf-8"))
+    items = data.get("__code_files__", {}).get(slug, [])
+    for e in items:
+        if not str(e.get("reason", "")).strip() or not e.get("path"):
+            res.fail("CODE", "exceptions", f"コードファイルの例外には path と reason が要る: {e}")
+    return items
+
+
+def code_files(code_dir):
+    for dirpath, dirnames, filenames in os.walk(code_dir):
+        dirnames[:] = [d for d in dirnames if d != "node_modules" and not d.startswith(".")]
+        for filename in sorted(filenames):
+            path = os.path.join(dirpath, filename)
+            rel = os.path.relpath(path, code_dir).replace(os.sep, "/")
+            if filename in GENERATED_CODE_FILES or filename.startswith("."):
+                continue
+            if rel.startswith("extra/") or "/extra/" in rel:
+                continue
+            yield rel, path
+
+
+def package_json_displayed(art):
+    for _start, info, body_lines in fences_of(art):
+        if info.split(" ", 1)[0] not in JSON_INFO:
+            continue
+        body = "\n".join(body_lines).strip()
+        if body.startswith("{") and '"name"' in body and '"version"' in body:
+            return True
+    return False
+
+
+def logs_use_npm_init(log_texts):
+    for text in log_texts.values():
+        for command in commands_from_log(text):
+            for piece in evidence_shell_pieces(command):
+                tokens = shell_tokens(piece)
+                if len(tokens) >= 2 and tokens[:2] == ("npm", "init"):
+                    return True
+    return False
+
+
+def check_code_files(res, root, slug, art, exceptions_path, log_texts):
+    code_dir = os.path.join(root, LOGS, slug, "code")
+    blocks = [b["value"].rstrip("\n") for b in code_blocks(art)]
+    if not os.path.isdir(code_dir):
+        source_blocks = [b for b in code_blocks(art) if b["lang"] and b["lang"].split(" ", 1)[0] not in COMMAND_INFO | {"text"}]
+        if source_blocks:
+            res.fail("CODE", code_dir, "code ディレクトリが無い")
+        return
+    exceptions = load_code_exceptions(exceptions_path, slug, res)
+    exception_paths = {e.get("path"): e for e in exceptions}
+    matched = 0
+    used = set()
+    seen = set()
+    skip_generated_package = logs_use_npm_init(log_texts) and not package_json_displayed(art)
+    for rel, path in code_files(code_dir):
+        if skip_generated_package and os.path.basename(rel) == "package.json":
+            continue
+        seen.add(rel)
+        try:
+            body = open(path, encoding="utf-8").read().rstrip("\n")
+        except UnicodeDecodeError:
+            res.fail("CODE", f"code/{rel}", "UTF-8 のテキストとして読めない")
+            continue
+        if body in blocks:
+            matched += 1
+            continue
+        if rel in exception_paths:
+            used.add(rel)
+            continue
+        res.fail("CODE", f"code/{rel}", "ファイル全文が記事のどのコードブロックにも無い")
+    for rel, e in exception_paths.items():
+        if rel not in seen:
+            res.fail("CODE", "exceptions", f"例外のファイルが無い（古い）: {rel}")
+        elif rel not in used:
+            res.fail("CODE", "exceptions", f"例外のファイルは記事と一致している（古い）: {rel}")
+    res.info.append(f"code files: 照合 {matched}件、例外 {len(used)}件")
+    for rel in sorted(used):
+        res.info.append(f"  コード例外: {rel} 理由: {exception_paths[rel]['reason']}")
+
+
+def output_marker(line):
+    return bool(OUTPUT_HEADER.match(line) or END_MARKER.match(line) or re.match(r"^exit:\s*\d+", line))
+
+
+def commands_from_log(text):
+    """run ログから実行したコマンドをすべて返す。新しい `command:`、字下げした command、
+    `--- command ---`、古い `$ コマンド` の4書式を読む。出力部分に紛れ込んだ同じ形の行は読まない。"""
+    lines = [x.rstrip("\r") for x in text.split("\n")]
+    commands = []
+    in_output = False
+    legacy_separators = 0
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if in_output:
+            if END_MARKER.match(line):
+                in_output = False
+                continue
+            i += 1
+            continue
+        if line.strip() == "----":
+            legacy_separators += 1
+            i += 1
+            continue
+        if OUTPUT_HEADER.match(line):
+            in_output = True
+            i += 1
+            continue
+        if line == "--- command ---":
+            parts = []
+            j = i + 1
+            while j < len(lines) and not output_marker(lines[j]):
+                parts.append(lines[j])
+                j += 1
+            commands.append("\n".join(parts).strip("\n"))
+            i = j
+            continue
+        if line.startswith("command:"):
+            first = line[len("command:"):].strip()
+            parts = [first] if first else []
+            j = i + 1
+            while j < len(lines) and not output_marker(lines[j]):
+                parts.append(lines[j].strip())
+                j += 1
+            commands.append("\n".join(parts).strip("\n"))
+            i = j
+            continue
+        if line.startswith("$ ") and legacy_separators == 0:
+            parts = [line[2:]]
+            j = i + 1
+            while j < len(lines) and lines[j].strip() != "----":
+                parts.append(lines[j].strip())
+                j += 1
+            commands.append("\n".join(parts).strip("\n"))
+            i = j
+            continue
+        i += 1
+    return [c for c in commands if c]
+
+
+def shell_logical_lines(text):
+    lines = []
+    cur = ""
+    for raw in text.split("\n"):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        cur = f"{cur} {line}".strip() if cur else line
+        if cur.endswith("\\") and not cur.endswith("\\\\"):
+            cur = cur[:-1].rstrip()
+            continue
+        lines.append(cur)
+        cur = ""
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def split_unquoted_operators(line):
+    parts = []
+    buf = []
+    quote = None
+    escaped = False
+    i = 0
+    while i < len(line):
+        ch = line[i]
+        if escaped:
+            buf.append(ch)
+            escaped = False
+        elif ch == "\\":
+            buf.append(ch)
+            escaped = True
+        elif quote:
+            buf.append(ch)
+            if ch == quote:
+                quote = None
+        elif ch in "\"'":
+            buf.append(ch)
+            quote = ch
+        elif ch == ";" or (ch == "&" and i + 1 < len(line) and line[i + 1] == "&"):
+            part = "".join(buf).strip()
+            if part:
+                parts.append(part)
+            buf = []
+            i += 1 if ch == "&" else 0
+        else:
+            buf.append(ch)
+        i += 1
+    part = "".join(buf).strip()
+    if part:
+        parts.append(part)
+    return parts
+
+
+def shell_pieces(text):
+    for line in shell_logical_lines(text):
+        yield from split_unquoted_operators(line)
+
+
+def space_unquoted_pipes(command):
+    out = []
+    quote = None
+    escaped = False
+    i = 0
+    while i < len(command):
+        ch = command[i]
+        if escaped:
+            out.append(ch)
+            escaped = False
+        elif ch == "\\":
+            out.append(ch)
+            escaped = True
+        elif quote:
+            out.append(ch)
+            if ch == quote:
+                quote = None
+        elif ch in "\"'":
+            out.append(ch)
+            quote = ch
+        elif ch == "|" and (i == 0 or command[i - 1] != "|") and (i + 1 == len(command) or command[i + 1] != "|"):
+            out.append(f" {ch} ")
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def strip_env_tokens(tokens):
+    tokens = list(tokens)
+    while len(tokens) > 1 and ENV_ASSIGNMENT.fullmatch(tokens[0]):
+        tokens = tokens[1:]
+    return tokens
+
+
+def shell_tokens(command):
+    spaced = space_unquoted_pipes(command)
+    try:
+        tokens = shlex.split(spaced, posix=True)
+    except ValueError:
+        tokens = spaced.split()
+    return tuple(strip_env_tokens(tokens))
+
+
+def shell_wrapper_inner(command):
+    try:
+        words = shlex.split(command, posix=True)
+    except ValueError:
+        words = command.split()
+    words = strip_env_tokens(words)
+    if len(words) <= 2 or words[0] not in {"bash", "sh"} or words[1] != "-c":
+        return None
+    rest = words[2:]
+    if len(rest) == 1:
+        return rest[0]
+    return shlex.join(rest)
+
+
+def evidence_shell_pieces(text, depth=0):
+    for piece in shell_pieces(text):
+        inner = shell_wrapper_inner(piece) if depth < 4 else None
+        if inner and inner.strip() and inner.strip() != piece:
+            yield from evidence_shell_pieces(inner, depth + 1)
+        else:
+            yield piece
+
+
+
+def check_commands(res, art, name, log_texts):
+    log_commands = set()
+    for text in log_texts.values():
+        for command in commands_from_log(text):
+            for piece in evidence_shell_pieces(command):
+                tokens = shell_tokens(piece)
+                if tokens:
+                    log_commands.add(tokens)
+    checked = 0
+    skipped = 0
+    for start, info, body_lines in fences_of(art):
+        if info.split(" ", 1)[0] not in COMMAND_INFO:
+            continue
+        for piece in evidence_shell_pieces("\n".join(body_lines)):
+            tokens = shell_tokens(piece)
+            if not tokens:
+                continue
+            if tokens[0] in {"mkdir", "cd"} or tokens == ("echo", "$?"):
+                skipped += 1
+                continue
+            checked += 1
+            if tokens in log_commands:
+                continue
+            res.fail("COMMAND", f"{name}:{start}", f"コマンド「{piece[:90]}」が run ログの command に無い")
+    res.info.append(f"commands: 照合 {checked}件、補助コマンド {skipped}件")
+
+
 def check_outputs(res, root, slug, exceptions_path):
     art = os.path.join(root, ARTICLES, slug + ".md")
     run_dir = os.path.join(root, LOGS, slug, "run")
@@ -382,9 +695,12 @@ def check_outputs(res, root, slug, exceptions_path):
     if not logs:
         res.fail("OUTPUT", run_dir, "*.log が1つも無い")
         return
+    log_texts = {f: open(os.path.join(run_dir, f), encoding="utf-8").read() for f in logs}
+    check_code_files(res, root, slug, art, exceptions_path, log_texts)
+    check_commands(res, art, name, log_texts)
     regions = []
-    for f in logs:
-        r = log_regions(open(os.path.join(run_dir, f), encoding="utf-8").read())
+    for f, text in log_texts.items():
+        r = log_regions(text)
         if r is None:
             res.fail("OUTPUT", f"run/{f}", "出力部分の見出し（`--- stdout+stderr ---` など）が無く、書式に沿っていない")
         else:

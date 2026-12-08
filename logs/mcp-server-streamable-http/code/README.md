@@ -2,7 +2,7 @@
 
 記事 `content/articles/mcp-server-streamable-http.md` に載せたコードと、実行の記録に使った補助のファイル。
 
-## 記事に載せたもの（記事のコードブロックと1文字も違わない。`lint/check-code-and-outputs.py` で確認）
+## 記事に載せたもの（記事のコードブロックと1文字も違わない。`lint/check-code-and-outputs.py`（当時の検査。PR #128 で削除。現行は scripts/check-article.py）で確認）
 
 | ファイル | 記事での位置 |
 |---|---|

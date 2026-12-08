@@ -1,0 +1,7 @@
+date: 2026-01-01T00:00:00Z
+command:
+  bash -c "npm run build; npm start"
+--- output (stdout+stderr) ---
+built
+started
+--- exit=0

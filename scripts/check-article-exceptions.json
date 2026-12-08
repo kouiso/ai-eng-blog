@@ -74,5 +74,19 @@
       "first_line": "zod-tool-schema/",
       "reason": "作業フォルダの構成を示すファイルの木。実行の出力ではない。"
     }
-  ]
+  ],
+  "__code_files__": {
+    "mcp-connection-closed-fix": [
+      {
+        "path": "after/check.ts",
+        "reason": "変更後は環境変数を渡す差分だけを本文で説明し、変更後のファイル全文は記事に載せていない。"
+      }
+    ],
+    "mcp-server-typescript-stdio": [
+      {
+        "path": "console-log-experiment.diff",
+        "reason": "stdout にログを書く実験で変えた1行の差分を残す証跡で、差分そのものは記事に載せていない。"
+      }
+    ]
+  }
 }

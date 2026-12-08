@@ -1,6 +1,6 @@
 # code: rag-bm25-search-typescript
 
-記事 `content/articles/rag-bm25-search-typescript.md` に載せたコードと1文字も違わないファイル。2026-10-31 と 2026-11-10 に、記事のコードブロックとの一致を `../lint/check-code-and-outputs.py` で確かめた（結果は `../lint/check-code-and-outputs.txt`、最後の実行も ALL OK）。
+記事 `content/articles/rag-bm25-search-typescript.md` に載せたコードと1文字も違わないファイル。2026-10-31 と 2026-11-10 に、記事のコードブロックとの一致を `../lint/check-code-and-outputs.py`（当時の検査。PR #128 で削除。現行は scripts/check-article.py）で確かめた（結果は `../lint/check-code-and-outputs.txt`、最後の実行も ALL OK）。
 
 | ファイル | 記事での位置 |
 |---|---|
@@ -34,4 +34,4 @@
 | 16.log | `npx tsc -p tsconfig.typecheck.json`（型チェック、`tsc_exit=0`） |
 | 17.log | `unshare -rn ./offline-all.sh`（ネットワークの無い環境で記事の `node` コマンド9つ） |
 
-ログのコマンド行は、シェルが引用符を外したあとの引数で記録される（例 `node search.ts 返品 0`）。記事のコマンドと引数が同じことは `check-code-and-outputs.py` で確かめた。
+ログのコマンド行は、シェルが引用符を外したあとの引数で記録される（例 `node search.ts 返品 0`）。記事のコマンドと引数が同じことは `check-code-and-outputs.py`（当時の検査。PR #128 で削除。現行は scripts/check-article.py）で確かめた。

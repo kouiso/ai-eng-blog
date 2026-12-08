@@ -1,0 +1,8 @@
+date: 2026-01-01T00:00:00Z
+command: node src/main.ts 返金はいつ？
+exit: 0
+--- stdout+stderr ---
+返金はいつ？
+command: node src/main.ts 別の質問
+$ node src/main.ts 別の質問
+--- exit=0 ---

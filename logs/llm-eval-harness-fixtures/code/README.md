@@ -10,7 +10,7 @@
 | `run-eval.ts` | 「合格率が基準を下回ったら終了コード 1 で終わる」 |
 | `compare.ts` | 「部分一致は「13件」の答えも3件として通す」 |
 
-記事と1文字も違わないことは `../lint/check-code-and-outputs.py` で確かめています（結果は `../lint/check-code-and-outputs.txt`）。依存パッケージは無いので `npm install` はしません。`answers.ts` の回答は手で書いた見本で、モデルの出力ではありません。
+記事と1文字も違わないことは `../lint/check-code-and-outputs.py`（当時の検査。PR #128 で削除。現行は scripts/check-article.py）で確かめたものです（結果は `../lint/check-code-and-outputs.txt`）。依存パッケージは無いので `npm install` はしません。`answers.ts` の回答は手で書いた見本で、モデルの出力ではありません。
 
 `extra/` は記事に載せない確認用です。
 

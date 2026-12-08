@@ -1,6 +1,6 @@
 # code: rag-retrieval-eval-recall-mrr
 
-記事 `content/articles/rag-retrieval-eval-recall-mrr.md` に載せたコードと1文字も違わないファイル。2026-11-02 に書き、2026-11-10 に原稿を直したあと、記事のコードブロックとの一致を `../lint/check-code-and-outputs.py` で確かめ直した（結果は `../lint/check-code-and-outputs.txt`、ALL OK）。コードは 2026-11-02 から変えていない（`git diff` で差分なし）。
+記事 `content/articles/rag-retrieval-eval-recall-mrr.md` に載せたコードと1文字も違わないファイル。2026-11-02 に書き、2026-11-10 に原稿を直したあと、記事のコードブロックとの一致を `../lint/check-code-and-outputs.py`（当時の検査。PR #128 で削除。現行は scripts/check-article.py）で確かめ直した（結果は `../lint/check-code-and-outputs.txt`、ALL OK）。コードは 2026-11-02 から変えていない（`git diff` で差分なし）。
 
 | ファイル | 記事での位置 |
 |---|---|
@@ -54,4 +54,4 @@
 
 原稿を直したあと（レビューの指摘への対応）、`01.log`〜`22.log` を新しい scratchpad の使い捨てフォルダで、上の表の順に取り直した（`22.log` は新規）。`npm install` から記事の手順どおりで、`node_modules` とモデルは入れ直した。記事に載せていた5つの実行結果は、取り直したログと1文字も違わなかった（`../lint/check-code-and-outputs.txt`。記事の出力のコードブロックは直していない）。本文の点数（0.03252、0.03227、0.03226、1/62 の同点）も `13.log` と同じ。変わったのは時間と日付で、本文の時間（合計27秒、17秒、3.5秒、1.9〜2.7秒）は新しいログに合わせて直した。古いログは git の履歴にある。
 
-このセッションの権限設定では `run/` の下のファイルを読めなかったので、`run.sh` に `LOG_DIR` を渡して作業フォルダの外のフォルダにログを書き、そこで中身を確かめてから `cp` で `run/` に写した。`20.log` は run.sh を使わずに同じ書式で書いた。`../lint/check-code-and-outputs.py` も `RUN_DIR` でそのフォルダを読ませた。`cases-written-at.txt` は読めないので、その sha256 との比較は省き（`CASES_REC=skip`）、`cases.ts` が git の HEAD から変わっていないことを確かめた。2026-11-02 の比較の結果（一致）は、その日の `check-code-and-outputs.txt` に出ていた。作業フォルダは確認のあと消した。
+このセッションの権限設定では `run/` の下のファイルを読めなかったので、`run.sh` に `LOG_DIR` を渡して作業フォルダの外のフォルダにログを書き、そこで中身を確かめてから `cp` で `run/` に写した。`20.log` は run.sh を使わずに同じ書式で書いた。`../lint/check-code-and-outputs.py`（当時の検査。PR #128 で削除。現行は scripts/check-article.py）も `RUN_DIR` でそのフォルダを読ませた。`cases-written-at.txt` は読めないので、その sha256 との比較は省き（`CASES_REC=skip`）、`cases.ts` が git の HEAD から変わっていないことを確かめた。2026-11-02 の比較の結果（一致）は、その日の `check-code-and-outputs.txt` に出ていた。作業フォルダは確認のあと消した。

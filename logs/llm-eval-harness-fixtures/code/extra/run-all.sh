@@ -28,7 +28,7 @@ rm -rf llm-eval typecheck
 log_run 01 "node -v"
 mkdir llm-eval
 cd llm-eval
-# 記事のコードブロックを、記事に書いたファイル名でそのまま置く（code/ は記事と1文字も違わないことを check-code-and-outputs.py で確かめている）
+# 記事のコードブロックを、記事に書いたファイル名でそのまま置く（code/ は記事と1文字も違わないことを check-code-and-outputs.py（当時の検査。PR #128 で削除。現行は scripts/check-article.py）で確かめた）
 cp "$CODE_DIR"/package.json "$CODE_DIR"/graders.ts "$CODE_DIR"/cases.ts \
    "$CODE_DIR"/answers.ts "$CODE_DIR"/run-eval.ts "$CODE_DIR"/compare.ts .
 log_run 02 'node run-eval.ts; echo "終了コード: $?"'

@@ -1,6 +1,6 @@
 # code: rag-hybrid-search-rrf
 
-記事 `content/articles/rag-hybrid-search-rrf.md` に載せたコードと1文字も違わないファイル。2026-11-10 に、記事のコードブロックとの一致を `../lint/check-code-and-outputs.py` で確かめた（結果は `../lint/check-code-and-outputs.txt`、ALL OK）。
+記事 `content/articles/rag-hybrid-search-rrf.md` に載せたコードと1文字も違わないファイル。2026-11-10 に、記事のコードブロックとの一致を `../lint/check-code-and-outputs.py`（当時の検査。PR #128 で削除。現行は scripts/check-article.py）で確かめた（結果は `../lint/check-code-and-outputs.txt`、ALL OK）。
 
 | ファイル | 記事での位置 |
 |---|---|
