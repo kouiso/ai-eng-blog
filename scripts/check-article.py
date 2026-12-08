@@ -577,6 +577,8 @@ def shell_tokens(command):
             if inner:
                 rest = inner
         tokens = rest
+        while len(tokens) > 1 and ENV_ASSIGNMENT.fullmatch(tokens[0]):
+            tokens = tokens[1:]
     return tuple(tokens)
 
 
