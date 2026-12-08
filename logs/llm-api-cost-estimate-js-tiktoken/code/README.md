@@ -1,6 +1,6 @@
 # code: llm-api-cost-estimate-js-tiktoken
 
-記事に載せたコードと1文字も違わない形で置いている（`lint/check-code-and-outputs.py` で照合）。
+記事に載せたコードと1文字も違わない形で置いている（`lint/check-code-and-outputs.py`（当時の記事ごとの検査。PR #128 で削除。現行の共通検査は scripts/check-article.py） で照合）。
 
 最後の実行は 2026-11-10（`run/10`〜`17`）。`run/01`〜`09` は 2026-10-31 の実行の記録。コードは 2026-10-31 から変えていない。
 

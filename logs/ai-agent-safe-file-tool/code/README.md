@@ -1,6 +1,6 @@
 # code: ai-agent-safe-file-tool
 
-記事 `content/articles/ai-agent-safe-file-tool.md` に載せたコードを、記事と1文字も違わない形で置いています（`../lint/check-code-and-outputs.py` で確かめています）。
+記事 `content/articles/ai-agent-safe-file-tool.md` に載せたコードを、記事と1文字も違わない形で置いています（`../lint/check-code-and-outputs.py`（当時の記事ごとの検査。PR #128 で削除。現行の共通検査は scripts/check-article.py） で確かめたものです）。
 
 - `package.json`、`setup.ts`、`naive-tool.ts`、`try-naive.ts`、`safe-file-tools.ts`、`try-safe.ts`、`naive-write.ts`、`tools.ts`、`try-tools.ts`: 記事のコードブロックそのものです。依存パッケージはありません。
 - `extra/run-all.sh`: 記事の手順どおりに作業フォルダを作り、記事のコマンドを1つずつ実行して `../run/NN.log` に残すスクリプトです。作業場所はリポジトリの外（一時フォルダ）で、ログのパスは `<work>`、`<code>` に置き換えています。

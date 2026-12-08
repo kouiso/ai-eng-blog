@@ -1,6 +1,6 @@
 # code: rag-local-embeddings-transformers-js
 
-記事 `content/articles/rag-local-embeddings-transformers-js.md` に載せたコードと1文字も違わないファイル。2026-11-10 に、記事のコードブロックとの一致を `../lint/check-code-and-outputs.py` で確かめた（結果は `../lint/check-code-and-outputs.txt`、ALL OK）。
+記事 `content/articles/rag-local-embeddings-transformers-js.md` に載せたコードと1文字も違わないファイル。2026-11-10 に、記事のコードブロックとの一致を `../lint/check-code-and-outputs.py`（当時の記事ごとの検査。PR #128 で削除。現行の共通検査は scripts/check-article.py） で確かめた（結果は `../lint/check-code-and-outputs.txt`、ALL OK）。
 
 | ファイル | 記事での位置 |
 |---|---|

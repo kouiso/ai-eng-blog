@@ -27,7 +27,7 @@ cd "$WORK_PARENT"
 rm -rf zod-llm-check
 log_run 01 "mkdir zod-llm-check"
 cd zod-llm-check
-# 記事のコードブロックを、記事に書いたファイル名でそのまま置く（code/ は記事と1文字も違わないことを check-code-and-outputs.py で確かめている）
+# 記事のコードブロックを、記事に書いたファイル名でそのまま置く（code/ は記事と1文字も違わないことを check-code-and-outputs.py（当時の記事ごとの検査。PR #128 で削除。現行の共通検査は scripts/check-article.py） で確かめた）
 log_run 02 "cp $CODE_DIR/package.json ."
 log_run 03 "npm install"
 log_run 04 "cp $CODE_DIR/schema.ts $CODE_DIR/samples.ts $CODE_DIR/check.ts ."

@@ -4,7 +4,7 @@
 
 | ファイル | 記事での扱い |
 |---|---|
-| `blocks/01-check-key.sh`〜`blocks/15-ask.sh` | 記事の bash のコードブロック15個。中身は記事と1文字も違わない（`lint/check-code-and-outputs.py` で確認）。番号は記事に出る順で、`run/NN.log` の番号と同じ |
+| `blocks/01-check-key.sh`〜`blocks/15-ask.sh` | 記事の bash のコードブロック15個。中身は記事と1文字も違わない（`lint/check-code-and-outputs.py`（当時の記事ごとの検査。PR #128 で削除。現行の共通検査は scripts/check-article.py） で確認）。番号は記事に出る順で、`run/NN.log` の番号と同じ |
 | `exec-file.ts` | 記事の `exec-file.ts`（標準入力を閉じない、うまくいかない書き方の例） |
 | `ask.ts` | 記事の `ask.ts`（`spawn` と `stdin.end()` で呼ぶ関数） |
 | `package.json` | 記事の手順（`npm init -y`、`npm pkg set type=module`）でできたものを写した。依存パッケージは無い（`node:child_process` だけを使う） |

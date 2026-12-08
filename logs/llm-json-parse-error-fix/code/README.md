@@ -9,7 +9,7 @@
 | `extract-json.ts`、`fix.ts` | 「Unexpected token は JSON の前後を切り出して直す」 |
 | `stop-reason.ts`、`naive-repair.ts` | 「Unterminated string は stop_reason を見て取り直す」 |
 
-記事と1文字も違わないことは `../lint/check-code-and-outputs.py` で確かめています（結果は `../lint/check-code-and-outputs.txt`）。依存パッケージは無いので `npm install` はしません。
+記事と1文字も違わないことは `../lint/check-code-and-outputs.py`（当時の記事ごとの検査。PR #128 で削除。現行の共通検査は scripts/check-article.py） で確かめたものです（結果は `../lint/check-code-and-outputs.txt`）。依存パッケージは無いので `npm install` はしません。
 
 `extra/` は記事に載せない確認用です。
 
