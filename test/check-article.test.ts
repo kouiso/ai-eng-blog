@@ -320,6 +320,40 @@ describe("出力ブロックと run ログの照合", () => {
 	});
 });
 
+describe("掲載コードとコマンドの照合", () => {
+	it("コード本文とコマンドが run ログと code/ にあれば通り、件数を出す", () => {
+		const r = check("outputs", "evidence-ok");
+		expect(r.code, r.out).toBe(0);
+		expect(r.out).toContain("code files: 照合 1件");
+		expect(r.out).toContain("commands: 照合 6件");
+	});
+
+	it("code/ の本文が記事のどのコードブロックとも違えば落ちる", () => {
+		const r = check("outputs", "evidence-code-mismatch");
+		expect(r.code, r.out).toBe(1);
+		expect(r.out).toContain("[FAIL CODE] code/src/main.ts");
+	});
+
+	it("記事のコマンドが run ログの command と違えば落ちる", () => {
+		const r = check("outputs", "evidence-command-mismatch");
+		expect(r.code, r.out).toBe(1);
+		expect(r.out).toContain("[FAIL COMMAND]");
+		expect(r.out).toContain("別の質問");
+	});
+
+	it("コードファイルの例外は path と reason つきで通る", () => {
+		const r = check("outputs", "evidence-code-exception");
+		expect(r.code, r.out).toBe(0);
+		expect(r.out).toContain("code files: 照合 1件、例外 1件");
+	});
+
+	it("npm init で作らない package.json は記事と違えば落ちる", () => {
+		const r = check("outputs", "evidence-package-mismatch");
+		expect(r.code, r.out).toBe(1);
+		expect(r.out).toContain("[FAIL CODE] code/package.json");
+	});
+});
+
 describe("使い方", () => {
 	it("記事が無ければ exit 2", () => {
 		const r = check("prose", "no-such-article");

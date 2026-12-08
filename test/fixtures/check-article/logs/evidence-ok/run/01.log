@@ -1,0 +1,6 @@
+date: 2026-01-01T00:00:00Z
+command: NPM_CONFIG_CACHE=/tmp/npm npm install
+exit: 0
+--- stdout+stderr ---
+installed
+--- exit=0 ---

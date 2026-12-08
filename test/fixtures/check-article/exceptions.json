@@ -16,5 +16,13 @@
    "first_line": "no such block",
    "reason": "当たらない例外"
   }
- ]
+ ],
+ "__code_files__": {
+  "evidence-code-exception": [
+   {
+    "path": "after/check.ts",
+    "reason": "記事では差分の説明だけを載せ、変更後のファイル全体は載せない"
+   }
+  ]
+ }
 }

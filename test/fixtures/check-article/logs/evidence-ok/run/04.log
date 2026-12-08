@@ -1,0 +1,7 @@
+date: 2026-01-01T00:00:00Z
+--- command ---
+npx tool eval \
+  --flag "値"
+--- output (stdout+stderr) ---
+ok
+--- exit=0
