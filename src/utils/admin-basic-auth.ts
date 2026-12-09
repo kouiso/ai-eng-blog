@@ -16,6 +16,26 @@ const MAX_DECODE_ROUNDS = 8;
 // 符号化を含むパスは、外し方で別の経路に化けうるので、ここでは免除せず管理画面と同じ扱いにする
 const PUBLIC_MEDIA_PATH = /^\/_emdash\/api\/media\/file\/[A-Za-z0-9._-]+$/;
 
+// EmDash が認証プロトコルとして public にしている endpoint だけを外側の Basic から外す。
+// setup と passkey 登録はここに入れない。 prefix ではなく exact にし、将来増える管理 API を
+// うっかり公開しないようにする
+const PUBLIC_AUTH_PROTOCOL_PATHS = new Set([
+	"/_emdash/api/mcp",
+	"/_emdash/.well-known/auth",
+	"/_emdash/api/oauth/register",
+	"/_emdash/api/oauth/token",
+	"/_emdash/api/oauth/token/refresh",
+	"/_emdash/api/oauth/token/revoke",
+	"/_emdash/api/oauth/device/code",
+	"/_emdash/api/oauth/device/token",
+	"/_emdash/api/oauth/device/authorize",
+	"/_emdash/oauth/authorize",
+	"/_emdash/admin/login",
+	"/_emdash/api/auth/mode",
+	"/_emdash/api/auth/passkey/options",
+	"/_emdash/api/auth/passkey/verify",
+]);
+
 export interface AdminBasicCredentials {
 	user: string | undefined;
 	password: string | undefined;
@@ -29,7 +49,7 @@ export interface AdminBasicCredentials {
  * co-editing の WebSocket は前に別のパスが付いた形でも EmDash の入口で部屋へ振り分けられるためだ。
  * 外し方が壊れているパスは、判定できないので管理画面側に倒す。
  */
-export function isAdminPath(pathname: string): boolean {
+function normalizePath(pathname: string): string | null {
 	let path = pathname;
 	let settled = false;
 	for (let i = 0; i < MAX_DECODE_ROUNDS; i++) {
@@ -37,7 +57,7 @@ export function isAdminPath(pathname: string): boolean {
 		try {
 			decoded = decodeURIComponent(path);
 		} catch {
-			return true;
+			return null;
 		}
 		if (decoded === path) {
 			settled = true;
@@ -45,16 +65,21 @@ export function isAdminPath(pathname: string): boolean {
 		}
 		path = decoded;
 	}
-	// 外し切れない（何重にも符号化した）パスは、Astro がさらに外して管理 API に振り分けうる。
-	// 途中で打ち切って公開扱いにせず、管理画面側に倒す
-	if (!settled) return true;
+	if (!settled) return null;
 	const segments: string[] = [];
 	for (const segment of path.replaceAll("\\", "/").split("/")) {
 		if (segment === "" || segment === ".") continue;
 		if (segment === "..") segments.pop();
 		else segments.push(segment.toLowerCase());
 	}
-	const normalized = `/${segments.join("/")}`;
+	return `/${segments.join("/")}`;
+}
+
+export function isAdminPath(pathname: string): boolean {
+	const normalized = normalizePath(pathname);
+	// 外し方が壊れているパスや何重にも符号化したパスは、Astro がさらに外して管理 API に
+	// 振り分けうる。判定できないものを公開扱いにせず、管理画面側に倒す
+	if (normalized === null) return true;
 	return normalized === ADMIN_PREFIX || normalized.includes(`${ADMIN_PREFIX}/`);
 }
 
@@ -107,6 +132,26 @@ export function isPublicMediaRead(method: string, pathname: string): boolean {
 	return (method === "GET" || method === "HEAD") && PUBLIC_MEDIA_PATH.test(pathname);
 }
 
+function isSetupApiPath(normalizedPath: string): boolean {
+	return normalizedPath === "/_emdash/api/setup" || normalizedPath.startsWith("/_emdash/api/setup/");
+}
+
+function isAdminApiPath(normalizedPath: string): boolean {
+	return normalizedPath === "/_emdash/api" || normalizedPath.startsWith("/_emdash/api/");
+}
+
+function isAuthApiPath(normalizedPath: string): boolean {
+	return normalizedPath === "/_emdash/api/auth" || normalizedPath.startsWith("/_emdash/api/auth/");
+}
+
+function isCoEditingRoomPath(normalizedPath: string): boolean {
+	return /^\/_emdash\/api\/content\/[^/]+\/[^/]+\/room$/.test(normalizedPath);
+}
+
+function hasBearerAuthorization(header: string | null): boolean {
+	return header !== null && /^bearer\s+\S+/i.test(header.trim());
+}
+
 /**
  * 管理画面のパスで認証が通らなければ 401 の Response を返す。通すとき、公開のパスのとき、
  * 公開の画像の読み取りのときは null。
@@ -115,6 +160,25 @@ export async function gateAdminRequest(request: Request, credentials: AdminBasic
 	const { pathname } = new URL(request.url);
 	if (isPublicMediaRead(request.method, pathname)) return null;
 	if (!isAdminPath(pathname)) return null;
+
+	const normalizedPath = normalizePath(pathname);
+	// normalizedPath が null のものは isAdminPath で管理画面側に倒している。ここで公開 endpoint
+	// とみなさず、従来どおり Basic へ進める
+	if (normalizedPath !== null) {
+		if (PUBLIC_AUTH_PROTOCOL_PATHS.has(normalizedPath)) return null;
+		// Bearer の中身はここで検証しない。無効 token かどうかまで入口で判断すると、EmDash の
+		// token 解決と失効の正本を写すことになる。setup、認証情報の登録、co-editing room は
+		// Bearer pass-through に入れず、初回セットアップと管理者のログイン境界を守る
+		if (
+			isAdminApiPath(normalizedPath) &&
+			!isSetupApiPath(normalizedPath) &&
+			!isAuthApiPath(normalizedPath) &&
+			!isCoEditingRoomPath(normalizedPath) &&
+			hasBearerAuthorization(request.headers.get("Authorization"))
+		) {
+			return null;
+		}
+	}
 
 	const expectedUser = credentials.user?.trim();
 	// secret を流し込むときに末尾へ付く改行や空白で、本物の資格情報が通らなくならないよう、両方 trim する

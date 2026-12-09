@@ -106,4 +106,50 @@ describe("src/worker.ts の入口", () => {
 		expect(postRes.status).toBe(401);
 		expect(mocks.handlerFetch).not.toHaveBeenCalled();
 	});
+
+	it("認証なしの MCP POST は EmDash の Bearer 判定へ渡す", async () => {
+		const env = {
+			ADMIN_BASIC_USER: CREDS.user,
+			ADMIN_BASIC_PASSWORD: CREDS.password,
+		};
+		const res = await callWorker(request("/_emdash/api/mcp", { method: "POST" }), env).responsePromise;
+		expect(res.status).toBe(200);
+		expect(mocks.handlerFetch).toHaveBeenCalledTimes(1);
+	});
+
+	it("Bearer を伴う管理 API は token 検証を EmDash へ任せて渡す", async () => {
+		const env = {
+			ADMIN_BASIC_USER: CREDS.user,
+			ADMIN_BASIC_PASSWORD: CREDS.password,
+		};
+		const res = await callWorker(request("/_emdash/api/content/posts/01JABCDEF", { authorization: "Bearer ec_pat_dummy" }), env).responsePromise;
+		expect(res.status).toBe(200);
+		expect(mocks.handlerFetch).toHaveBeenCalledTimes(1);
+	});
+
+	it("Bearer を伴っても setup API は 401 で handler.fetch を呼ばない", async () => {
+		const env = {
+			ADMIN_BASIC_USER: CREDS.user,
+			ADMIN_BASIC_PASSWORD: CREDS.password,
+		};
+		const res = await callWorker(request("/_emdash/api/setup/status", { authorization: "Bearer ec_pat_dummy" }), env).responsePromise;
+		expect(res.status).toBe(401);
+		expect(mocks.handlerFetch).not.toHaveBeenCalled();
+	});
+
+	it("co-editing の websocket room は Bearer を伴っても 401 で handler.fetch を呼ばない", async () => {
+		const env = {
+			ADMIN_BASIC_USER: CREDS.user,
+			ADMIN_BASIC_PASSWORD: CREDS.password,
+		};
+		const res = await callWorker(
+			request("/_emdash/api/content/posts/01JABCDEF/room", {
+				authorization: "Bearer ec_pat_dummy",
+				upgradeWebSocket: true,
+			}),
+			env,
+		).responsePromise;
+		expect(res.status).toBe(401);
+		expect(mocks.handlerFetch).not.toHaveBeenCalled();
+	});
 });
