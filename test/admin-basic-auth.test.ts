@@ -118,7 +118,9 @@ describe("gateAdminRequest", () => {
 		"/_emdash/api/oauth/device/token",
 		"/_emdash/api/oauth/device/authorize",
 		"/_emdash/oauth/authorize",
+		"/_emdash/admin/device",
 		"/_emdash/admin/login",
+		"/_emdash/api/auth/me",
 		"/_emdash/api/auth/mode",
 		"/_emdash/api/auth/passkey/options",
 		"/_emdash/api/auth/passkey/verify",
@@ -140,6 +142,8 @@ describe("gateAdminRequest", () => {
 		"/_emdash/api/oauth/tokenish",
 		"/_emdash/api/oauth/registermember",
 		"/_emdash/api/oauth/../setup/status",
+		"/_emdash/admin/device/extra",
+		"/_emdash/api/auth/me/extra",
 		"/_emdash/api/setup/status",
 	])("%s は公開認証境界の見た目が似ていても 401", async (path) => {
 		expect((await gateAdminRequest(req(path), CREDS))?.status).toBe(401);

@@ -107,6 +107,19 @@ describe("src/worker.ts の入口", () => {
 		expect(mocks.handlerFetch).not.toHaveBeenCalled();
 	});
 
+	it.each(["/_emdash/admin/device", "/_emdash/api/auth/me"])(
+		"device authorization に必要な %s は認証なしで handler.fetch へ渡す",
+		async (path) => {
+			const res = await callWorker(request(path), {
+				ADMIN_BASIC_USER: CREDS.user,
+				ADMIN_BASIC_PASSWORD: CREDS.password,
+			}).responsePromise;
+			expect(res.status).toBe(200);
+			expect(mocks.handlerFetch).toHaveBeenCalledTimes(1);
+			mocks.handlerFetch.mockClear();
+		},
+	);
+
 	it("認証なしの MCP POST は EmDash の Bearer 判定へ渡す", async () => {
 		const env = {
 			ADMIN_BASIC_USER: CREDS.user,
