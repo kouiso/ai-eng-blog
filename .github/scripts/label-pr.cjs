@@ -41,8 +41,16 @@ async function ensureLabel({ github, owner, repo, label }) {
   } catch (error) {
     if (error.status !== 404) throw error;
   }
-  await github.rest.issues.createLabel({ owner, repo, name: label, color: LABEL_COLORS[label] || 'ededed' });
-  return true;
+  try {
+    await github.rest.issues.createLabel({ owner, repo, name: label, color: LABEL_COLORS[label] || 'ededed' });
+    return true;
+  } catch (error) {
+    // 同じ時刻に別 PR の workflow が先にラベルを作ることがある。422 の時だけ存在を読み直し、
+    // 権限不足などの失敗まで成功扱いにしない。
+    if (error.status !== 422) throw error;
+    await github.rest.issues.getLabel({ owner, repo, name: label });
+    return true;
+  }
 }
 
 async function labelPullRequest({ github, core, context }) {

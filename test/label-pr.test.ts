@@ -91,6 +91,44 @@ describe('PRラベル付け', () => {
     expect(h.added).toEqual(['dependencies']);
     expect(h.warnings).toEqual(['ラベル feature の付与に失敗しました: forbidden']);
   });
+
+  test('別PRが先にラベルを作った競合では付与を続ける', async () => {
+    const added: string[] = [];
+    let featureReads = 0;
+    const github = {
+      paginate: async () => [{ filename: 'package.json' }],
+      rest: {
+        pulls: { listFiles: () => {} },
+        issues: {
+          get: async () => ({ data: { labels: [] } }),
+          getLabel: async ({ name }: any) => {
+            if (name === 'dependencies') return { data: { name } };
+            featureReads += 1;
+            if (featureReads === 1) throw Object.assign(new Error('not found'), { status: 404 });
+            return { data: { name } };
+          },
+          createLabel: async () => {
+            throw Object.assign(new Error('already exists'), { status: 422 });
+          },
+          addLabels: async ({ labels: input }: any) => {
+            added.push(...input);
+            return { data: {} };
+          },
+        },
+      },
+    };
+    const result = await labelPullRequest({
+      github,
+      core: { warning: () => {} },
+      context: {
+        repo: { owner: 'kouiso', repo: 'ai-eng-blog' },
+        payload: { pull_request: { number: 12, head: { ref: 'feat/x' } } },
+      },
+    });
+    expect(result.failed).toEqual([]);
+    expect(result.added).toEqual(['feature', 'dependencies']);
+    expect(added).toEqual(['feature', 'dependencies']);
+  });
 });
 
 
