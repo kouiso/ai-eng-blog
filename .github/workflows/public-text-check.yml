@@ -1,6 +1,6 @@
 name: Public Text Check
 
-# issue・PR 本文・コメント・レビューの公開内容チェック（#3 の 1）。
+# issue・PR 本文・コメント・レビューの公開内容チェック（#3 の 1）と、issue・PR 本文の書き方チェック（#3 の 2）。
 # 判定は brain #110 の本体の写し .github/scripts/text-checks/public_text_check.py（出どころは
 # .github/text-checks.source.json）。呼び出しと知らせる文は .github/scripts/text-checks-caller.cjs。
 # 本文の自動編集・自動削除はしない。目印つきのコメントを検査した物ごとに作り、直れば同じコメントを更新する。
@@ -11,7 +11,7 @@ on:
   issues:
     types: [opened, edited, reopened]
   pull_request_target:
-    types: [opened, edited, reopened]
+    types: [opened, edited, reopened, ready_for_review]
   issue_comment:
     types: [created, edited, deleted]
   pull_request_review:
@@ -22,6 +22,7 @@ on:
 permissions:
   contents: read
   issues: write
+  pull-requests: write
 
 # 検査した物（本文・コメント・レビュー）ごとに分ける。番号だけだと、同じ issue に続けて来たコメントの検査が取り消される。
 # base だけの編集は検査をやり直すが 'meta' の鍵へ分け、走っている本文の検査を取り消さない。
@@ -43,6 +44,7 @@ jobs:
           sparse-checkout: |
             .github/scripts/text-checks/public_text_check.py
             .github/scripts/text-checks-caller.cjs
+            .github/scripts/body-format.cjs
             .github/text-checks.config.json
           sparse-checkout-cone-mode: false
       # 呼び出し側が既定ブランチへ入る前はファイルが無く Cannot find module で赤になる。無い間は検査を飛ばし、入った後に動く。

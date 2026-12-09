@@ -148,7 +148,7 @@ describe('イベントと通知', () => {
     return { github, core };
   }
 
-  test('issue と PR の本文は公開内容チェックだけで、書き方チェックの判定はこのPRに入れない', () => {
+  test('issue と PR の本文は、公開内容チェックと書き方チェックに必要な対象情報を持つ', () => {
     const issue = caller.describeEvent('issues', {
       action: 'opened', issue: { number: 1, body: 'x', user: { login: 'u' }, labels: [], title: 't' },
     });
@@ -157,8 +157,9 @@ describe('イベントと通知', () => {
     });
     expect(issue.key).toBe('public-body');
     expect(pr.key).toBe('public-body');
-    expect(issue.checksFormat).toBeUndefined();
-    expect(pr.checksFormat).toBeUndefined();
+    expect(issue.kind).toBe('issue');
+    expect(pr.kind).toBe('pull_request');
+    expect(pr.draft).toBe(false);
   });
 
   test('自分の通知は検査せず、API も呼ばない', async () => {
@@ -194,11 +195,91 @@ describe('イベントと通知', () => {
     expect(core.log.failed).toEqual([]);
   });
 
+  test('issue 本文の見出しが足りない時は、書き方チェックの通知を1つ作って赤にする', async () => {
+    const ctx = context('issues', {
+      action: 'opened',
+      issue: { number: 5, body: '## 背景\n理由だけ。\n', user: { login: 'someone' }, labels: [], title: '題' },
+    });
+    const { github, core } = await run(ctx);
+    expect(github.calls.create).toHaveLength(1);
+    expect(github.calls.create[0].body).toContain('書き方チェック');
+    expect(github.calls.create[0].body).toContain('今どこまで');
+    expect(core.log.failed.join('\n')).toContain('書き方チェック');
+  });
+
+  test('直った issue では新規投稿せず、既存の書き方チェックを OK に更新する', async () => {
+    const bodyFormat = require('../.github/scripts/body-format.cjs');
+    const fullIssue = '## 背景\n合成。\n## 今どこまで\n済み\n## 次にやること\nなし\n## 誰の判断待ち\nなし\n## 完了条件\n通る\n';
+    const marker = `${config.marker}:format-body`;
+    const old = { id: 901, body: `${marker}\n書き方チェック: 要確認`, user: { login: BOT } };
+    const ctx = context('issues', {
+      action: 'edited',
+      changes: { body: 'x' },
+      issue: { number: 5, body: fullIssue, user: { login: 'someone' }, labels: [], title: '題' },
+    });
+    const { github, core } = await run(ctx, { github: fakeGithub([old]) });
+    expect(github.calls.create).toEqual([]);
+    expect(github.calls.update).toHaveLength(1);
+    expect(github.calls.update[0].body).toBe(bodyFormat.render('issue', { ok: true, missing: [] }));
+    expect(core.log.failed).toEqual([]);
+  });
+
   test('通知を書けない時も静かに通さず赤にする', async () => {
     const err = Object.assign(new Error('forbidden'), { status: 403 });
     const { core } = await run(commentEvent('someone', 'token=abc'), { github: fakeGithub([], { createError: err }) });
     expect(core.log.warning.join('\n')).toContain('通知コメントを書けませんでした');
     expect(core.log.failed.join('\n')).toContain('通知コメントを書けません');
+  });
+});
+
+
+describe('issue・PR の書き方チェック', () => {
+  let bodyFormat: any;
+  try {
+    bodyFormat = require('../.github/scripts/body-format.cjs');
+  } catch {
+    bodyFormat = null;
+  }
+
+  const human = { login: 'synthetic-writer', type: 'User' };
+  const fullIssue = '## 背景\n合成の背景。\n## 今どこまで\n- 調べた\n## 次にやること\n- 直す\n## 誰の判断待ち\nなし\n## 完了条件\n- [ ] 試験が通る\n';
+
+  test('issue は5つの見出しと中身があれば通る', () => {
+    expect(bodyFormat?.evaluate({ kind: 'issue', body: fullIssue, author: human })).toEqual({ ok: true, missing: [] });
+  });
+
+  test('空・ダッシュだけ・コメントだけの見出しは未記入にする', () => {
+    const form = fullIssue
+      .replace('合成の背景。', '_No response_')
+      .replace('- 調べた', '-')
+      .replace('- 直す', '<!-- 未記入 -->');
+    expect(bodyFormat?.evaluate({ kind: 'issue', body: form, author: human }).missing).toEqual(['背景', '今どこまで', '次にやること']);
+    expect(bodyFormat?.evaluate({ kind: 'issue', body: '## 背景\n本文\n', author: human }).missing).toEqual(['今どこまで', '次にやること', '誰の判断待ち', '完了条件']);
+  });
+
+  test('コードフェンスの中の見出しは本文の見出しにしない', () => {
+    expect(bodyFormat?.evaluate({ kind: 'issue', body: '```\n## 背景\n```\n', author: human }).missing).toContain('背景');
+  });
+
+  test('PR は概要・変更内容・関連Issueが要り、既定テンプレートの別名も認める', () => {
+    const ok = '## 概要\n合成。\n## 変更内容\n- 一つ\n## 関連Issue\nRefs #8\n';
+    expect(bodyFormat?.evaluate({ kind: 'pr', body: ok, author: human }).ok).toBe(true);
+    const defaults = '## 関連 Issue\n- Closes #7\n## 概要・背景・妥協点\n合成。\n## やったこと\n- 一つ\n';
+    expect(bodyFormat?.evaluate({ kind: 'pr', body: defaults, author: human }).ok).toBe(true);
+  });
+
+  test('PR の関連Issueは Closes か Refs の番号が無ければ未記入にする', () => {
+    const unlinked = '## 関連 Issue\n- Closes #\n- Refs:\n## 概要・背景・妥協点\n合成。\n## やったこと\n-\n';
+    const result = bodyFormat?.evaluate({ kind: 'pr', body: unlinked, author: human });
+    expect(result.missing).toEqual(['変更内容', '関連Issue']);
+    expect(bodyFormat?.render('pr', result)).toContain('Closes #番号');
+  });
+
+  test('ボットのPR・draft PR・alertラベルのissueは対象外にする', () => {
+    expect(bodyFormat?.evaluate({ kind: 'pr', body: '', author: { login: 'dependabot[bot]', type: 'Bot' } })).toEqual({ skipped: 'bot-author' });
+    expect(bodyFormat?.evaluate({ kind: 'pr', body: '', author: human, draft: true })).toEqual({ skipped: 'draft-pr' });
+    expect(bodyFormat?.evaluate({ kind: 'issue', body: '', author: human, labels: [{ name: 'alert' }] })).toEqual({ skipped: 'alert-issue' });
+    expect(bodyFormat?.evaluate({ kind: 'issue', body: '', author: { login: 'unknown-app[bot]', type: 'Bot' } }).missing).toHaveLength(5);
   });
 });
 
@@ -210,6 +291,10 @@ describe('workflow の配線', () => {
     expect(yml).not.toContain('pull_request.head.sha');
     expect(yml).toContain('contents: read');
     expect(yml).toContain('issues: write');
+    expect(yml).toContain('pull-requests: write');
+    expect(yml).toMatch(/pull_request_target:\n\s+types: \[opened, edited, reopened, ready_for_review\]/);
+    expect(yml).toMatch(/issues:\n\s+types: \[opened, edited, reopened\]/);
+    expect(yml).toContain('.github/scripts/body-format.cjs');
     expect(yml).toContain('actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1');
     expect(yml).toContain('actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3');
   });

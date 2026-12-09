@@ -1,4 +1,4 @@
-// issue・PR の本文と、コメント・レビューの公開内容チェックの呼び出し側（#3 の 1）。
+// issue・PR の本文と、コメント・レビューの公開内容チェック（#3 の 1）と、issue・PR 本文の書き方チェック（#3 の 2）の呼び出し側。
 // 判定は brain #110 の本体の写し（.github/scripts/text-checks/ の Python）に任せ、
 // ここでは「対象外の判定」「本体の CLI を --json で呼ぶ」「知らせる文を作る」だけをする。
 // 当たった文字そのものや追加の禁止語は、知らせる文にもログにも出さない（本体も規則名だけを返す）。
@@ -9,6 +9,7 @@ const path = require('node:path');
 const CHECKS_DIR = path.join(__dirname, 'text-checks');
 const BOT_LOGIN = 'github-actions[bot]';
 const DEFAULT_CONFIG = require('../text-checks.config.json');
+const bodyFormat = require('./body-format.cjs');
 
 // 定型文に鍵や攻撃の語が混ざる既知のボット（Dependabot の npm_and_yarn、CodeRabbit の bypassed など）。
 // 公開内容チェックの誤検知で普通の投稿が赤になるのを防ぐ。許可した名前だけで、未知のボットや利用者は検査する。
@@ -328,6 +329,25 @@ async function runTextChecks({ github, core, context, env = process.env, config 
     if (!pub.ok) failures.push(`公開内容チェック: ${groupHits(pub.hits).map((g) => g.rule).join(', ')}`);
   }
 
+  // 書き方チェックは本文を持つ issue・PR だけ。コメントやレビューに同じ見出しを
+  // 求めると普通の会話まで赤くなるので、ここで対象を絞る。
+  const formatKind = target.kind === 'issue' ? 'issue' : target.kind === 'pull_request' ? 'pr' : null;
+  if (formatKind) {
+    const result = bodyFormat.evaluate({
+      kind: formatKind,
+      body: target.body,
+      author: { login: target.author },
+      draft: target.draft,
+      labels: target.labels,
+    });
+    if (!result.skipped) {
+      const text = bodyFormat.render(formatKind, result, config);
+      await notify({ key: 'format-body', text, ok: result.ok });
+      if (!result.ok) failures.push(`書き方チェック: ${result.missing.join(', ')}`);
+    } else {
+      core.info(`書き方チェックは対象外です: ${result.skipped}`);
+    }
+  }
 
   if (failures.length > 0) core.setFailed(failures.join(' / '));
   else core.info('All text checks passed.');
