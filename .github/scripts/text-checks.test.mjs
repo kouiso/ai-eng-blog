@@ -1132,3 +1132,12 @@ describe("latest upstream regressions", () => {
   });
 });
 
+test('HTML属性値のコメント記号はフェンス例を本文へ戻さない', () => {
+  const htmlAttributeComment =
+    '## 概要\n書いた\n\n## 変更内容\n直した\n\n## 関連Issue\n' +
+    '<div>\n<span title="<!--">HTML の例</span>\n</div>\n\n```md\n## 関連Issue\nRefs #999\n```\n';
+  expect(caller.runFormatCheck(htmlAttributeComment, 'pr').problems).toContain(
+    '「関連Issue」に #番号 か issue の URL がありません',
+  );
+});
+
