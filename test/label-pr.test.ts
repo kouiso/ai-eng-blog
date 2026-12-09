@@ -1,4 +1,5 @@
 // label-pr.cjs の単体試験（#3）。GitHub へは書かず、ラベル選択と失敗時の継続だけを確かめる。
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { describe, expect, test } from 'vitest';
 
@@ -89,5 +90,15 @@ describe('PRラベル付け', () => {
     expect(result.failed).toEqual(['feature']);
     expect(h.added).toEqual(['dependencies']);
     expect(h.warnings).toEqual(['ラベル feature の付与に失敗しました: forbidden']);
+  });
+});
+
+
+describe('PRラベル workflow の権限', () => {
+  test('ラベル付けに要る最小権限だけを持つ', () => {
+    const workflow = readFileSync(new URL('../.github/workflows/label-pr.yml', import.meta.url), 'utf8');
+    expect(workflow).toContain('issues: write');
+    expect(workflow).toContain('pull-requests: read');
+    expect(workflow).not.toContain('pull-requests: write');
   });
 });
