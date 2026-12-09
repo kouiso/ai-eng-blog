@@ -1,4 +1,4 @@
-// issue・PR の本文と、コメント・レビューの公開内容チェックの呼び出し側（#3 の 1）。
+// issue・PR の本文と、コメント・レビューの公開内容チェックの呼び出し側（#3）。
 // 判定は brain #110 の本体の写し（.github/scripts/text-checks/ の Python）に任せ、
 // ここでは「対象外の判定」「本体の CLI を --json で呼ぶ」「知らせる文を作る」だけをする。
 // 当たった文字そのものや追加の禁止語は、知らせる文にもログにも出さない（本体も規則名だけを返す）。
@@ -7,8 +7,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const CHECKS_DIR = path.join(__dirname, 'text-checks');
+// 組織の既定フォーム・PRテンプレートの見出しを、本体の見出しの別名として渡す設定（brain #135・#139）。
+const HEADINGS_CONFIG = path.join(__dirname, '..', 'text-checks.headings.json');
 const BOT_LOGIN = 'github-actions[bot]';
 const DEFAULT_CONFIG = require('../text-checks.config.json');
+
+function isBotActor(login, config) {
+  if (!login) return false;
+  return login.endsWith('[bot]') || (config.skipActors || []).includes(login);
+}
 
 // 定型文に鍵や攻撃の語が混ざる既知のボット（Dependabot の npm_and_yarn、CodeRabbit の bypassed など）。
 // 公開内容チェックの誤検知で普通の投稿が赤になるのを防ぐ。許可した名前だけで、未知のボットや利用者は検査する。
@@ -17,10 +24,22 @@ function skipsPublicCheck(login, config) {
   return (config.skipPublicActors || []).includes(login);
 }
 
-// edited では本文以外の変更でもイベントが来る。base だけの変更でも現在の本文を検査し直し、
+function shouldSkipFormat({ kind, author, labels = [], draft = false, title = '' }, config) {
+  if (isBotActor(author, config)) return true;
+  if (kind === 'pull_request' && draft) return true;
+  if (kind === 'issue') {
+    if (labels.some((l) => (config.skipIssueLabels || []).includes(l))) return true;
+    // 組織の SBI フォームは本文を空にする決まりなので、[SBI] 付きの件名は書き方チェックを飛ばす。
+    if ((config.skipIssueTitlePrefixes || []).some((p) => title.startsWith(p))) return true;
+  }
+  return false;
+}
+
+// edited では件名だけの変更でもイベントが来る。件名は [SBI] の書き方チェック対象を左右するため、
+// 件名の変更でも本文は同じでも判定をやり直す。base だけの変更でも現在の本文を検査し直し、
 // 直前の本文検査が取り消された時に古い通知を残さない。
 function hasBodyChange(action, changes) {
-  return action !== 'edited' || Boolean(changes && (changes.body || changes.base));
+  return action !== 'edited' || Boolean(changes && (changes.body || changes.title || changes.base));
 }
 
 // 検査した物（本文・コメント・レビュー）ごとに目印の鍵を分ける。
@@ -36,6 +55,7 @@ function describeEvent(eventName, p) {
         body: p.issue.body,
         author: p.issue.user?.login ?? null,
         key: 'public-body',
+        checksFormat: true,
         labels: (p.issue.labels || []).map((l) => l.name),
         title: p.issue.title || '',
       };
@@ -47,6 +67,7 @@ function describeEvent(eventName, p) {
         body: p.pull_request.body,
         author: p.pull_request.user?.login ?? null,
         key: 'public-body',
+        checksFormat: true,
         draft: Boolean(p.pull_request.draft),
       };
     case 'issue_comment':
@@ -57,6 +78,7 @@ function describeEvent(eventName, p) {
         body: p.comment.body,
         author: p.comment.user?.login ?? null,
         key: `public-comment-${p.comment.id}`,
+        checksFormat: false,
       };
     case 'pull_request_review':
       return {
@@ -66,6 +88,7 @@ function describeEvent(eventName, p) {
         body: p.review.body,
         author: p.review.user?.login ?? null,
         key: `public-review-${p.review.id}`,
+        checksFormat: false,
       };
     case 'pull_request_review_comment':
       return {
@@ -75,6 +98,7 @@ function describeEvent(eventName, p) {
         body: p.comment.body,
         author: p.comment.user?.login ?? null,
         key: `public-review-comment-${p.comment.id}`,
+        checksFormat: false,
       };
     default:
       throw new Error(`未対応のイベントです: ${eventName}`);
@@ -153,6 +177,11 @@ async function deleteMarkedComment({ github, owner, repo, existing, marker }) {
   return true;
 }
 
+// 対象外に切り替わった後も、対象だった頃の指摘コメントが残り続けると誤解を招くので、この文で書き換える。
+function skippedFormatText(config) {
+  return `${config.marker}:format\n書き方チェック: 対象外（ボット・下書き・対象外ラベル・対象外の件名のため検査していません）`;
+}
+
 // 許可したボットの投稿は公開内容チェックの対象外。前の版で付いた指摘が残っていたら、この文に書き換える。
 function skippedPublicText(config, key) {
   return `${config.marker}:${key}\n公開内容チェック: 対象外（定型文を書く既知のボットの投稿のため検査していません）`;
@@ -193,6 +222,15 @@ function runPublicCheck(text, { extraFile = null, ownerRules = { status: 'none',
   const ownerHits = r.status === 2 && ownerRules.status !== 'unreadable' ? [] : runOwnerRules(text, ownerRules);
   const hits = [...base.hits, ...ownerHits];
   return { ok: hits.length === 0, hits, notices: base.notices };
+}
+
+// 書き方チェック。kind は issue か pr。既定ではこのリポの見出しの設定を渡す。configFile: null で本体の既定だけで判定する。
+function runFormatCheck(text, kind, { configFile = HEADINGS_CONFIG } = {}) {
+  const args = ['--kind', kind, ...(configFile ? ['--config', configFile] : [])];
+  const r = runCli('format_check.py', args, text || '', null);
+  if (r.status !== 0 && r.status !== 1) throw new Error(`format_check.py が終了コード ${r.status} で止まりました`);
+  const data = JSON.parse(r.stdout);
+  return { ok: data.ok, problems: data.problems };
 }
 
 // 規則ごとにまとめる（同じ規則が何行にも当たったら1行にする）。
@@ -245,7 +283,8 @@ function formatReport(kind, result, config, key = kind) {
     const compactRows = groups.map((g) => `- ${g.rule}: ${g.count}件、行番号は通知の上限を超えるため省略`);
     return capComment(build(compactRows));
   }
-  throw new Error(`未対応の結果です: ${kind}`);
+  if (result.ok) return `${marker}\n書き方チェック: OK`;
+  return capComment([marker, '書き方チェック: 足りない項目があります', ...result.problems.map((p) => `- ${p}`)].join('\n'));
 }
 
 // 通知を書けない時（fork のレビュー系イベントや Dependabot は GITHUB_TOKEN が読み取り専用）に、
@@ -328,6 +367,15 @@ async function runTextChecks({ github, core, context, env = process.env, config 
     if (!pub.ok) failures.push(`公開内容チェック: ${groupHits(pub.hits).map((g) => g.rule).join(', ')}`);
   }
 
+  if (target.checksFormat) {
+    if (!shouldSkipFormat(target, config)) {
+      const fmt = runFormatCheck(target.body, target.kind === 'issue' ? 'issue' : 'pr');
+      await notify({ key: 'format', text: formatReport('format', fmt, config), ok: fmt.ok });
+      if (!fmt.ok) failures.push(`書き方チェック: ${fmt.problems.length}件不足`);
+    } else {
+      await notify({ key: 'format', text: skippedFormatText(config), ok: true });
+    }
+  }
 
   if (failures.length > 0) core.setFailed(failures.join(' / '));
   else core.info('All text checks passed.');
@@ -335,8 +383,11 @@ async function runTextChecks({ github, core, context, env = process.env, config 
 
 module.exports = {
   CHECKS_DIR,
+  HEADINGS_CONFIG,
   BOT_LOGIN,
+  isBotActor,
   skipsPublicCheck,
+  shouldSkipFormat,
   hasBodyChange,
   describeEvent,
   isOwnNotification,
@@ -346,11 +397,13 @@ module.exports = {
   findMarkedComment,
   upsertComment,
   deleteMarkedComment,
+  skippedFormatText,
   skippedPublicText,
   writeNotification,
   runTextChecks,
   writeExtraFile,
   runPublicCheck,
+  runFormatCheck,
   groupHits,
   formatReport,
 };
