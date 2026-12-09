@@ -941,6 +941,13 @@ describe('workflow の本体（runTextChecks）を偽の github と core で動�
   });
 });
 
+test('pre の内側の details は pre と一緒に閉じる', () => {
+  const body =
+    '## 概要\n書いた\n\n## 変更内容\n直した\n\n## 関連Issue\n' +
+    '- 例\n  <pre>\n  abc\n\n  ```html\n  a ``` b\n  <details>\n  ```\n  </pre>\n\n  Refs #61\n';
+  expect(caller.runFormatCheck(body, 'pr')).toEqual({ ok: true, problems: [] });
+});
+
 describe('workflow の配線', () => {
   const workflow = readFileSync(path.join(ROOT, '.github/workflows/text-checks.yml'), 'utf8');
 
