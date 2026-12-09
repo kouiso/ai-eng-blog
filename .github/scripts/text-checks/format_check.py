@@ -49,7 +49,35 @@ DETAILS_OPEN_TAG = re.compile(r"<details(?=[\s>/])(?:[^<>]*)?>", re.I)
 DETAILS_CLOSE_TAG = re.compile(r"</details\s*>", re.I)
 PRE_CLOSE_TAG = re.compile(r"</pre\s*>", re.I)
 HREF_VALUE_MARK = "\ue000"
-HREF_ATTR = re.compile(r"(?<![A-Za-z0-9_.:-])href\s*=\s*([\"'])(.*?)\1", re.I)
+IMAGE_VALUE_MARK = "\ue001"
+HTML_ATTR = re.compile(
+    r"\s+([A-Za-z_:][A-Za-z0-9_.:-]*)"
+    r"(?:\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s\"'=<>`]+))?",
+    re.I | re.S,
+)
+
+
+def html_attributes(tag_text):
+    """有効な HTML タグから属性名と値だけを取り出す。属性値の中の `href=` を属性と取り違えない。"""
+    tag_name = re.match(r"</?[A-Za-z][A-Za-z0-9-]*", tag_text)
+    if not tag_name:
+        return {}
+    attrs = {}
+    pos = tag_name.end()
+    while pos < len(tag_text):
+        match = HTML_ATTR.match(tag_text, pos)
+        if not match:
+            pos += 1
+            continue
+        value = match.group(2)
+        if value is None:
+            value = ""
+        elif len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        attrs[match.group(1).lower()] = value
+        pos = match.end()
+    return attrs
+
 HTML_TAG_START = re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?=[\s/>])")
 HTML_TAG = re.compile(
     r"</?[A-Za-z][A-Za-z0-9-]*"
@@ -370,6 +398,12 @@ def match_heading(line, container_indent=0):
     return m
 
 
+def is_list_item_heading(line):
+    """その行自体が箇条書き項目の先頭にある見出しなら True。"""
+    item = LIST_ITEM.match(line)
+    return bool(item and HEADING.match(list_item_content(line, item)))
+
+
 def html_tag_end(text, start):
     """CommonMark の inline HTML として成立するタグの終端を返す。"""
     match = HTML_TAG.match(text, start)
@@ -424,7 +458,7 @@ def anchor_has_visible_content(text, start):
     return bool(without_tags.strip() or has_image)
 
 
-def strip_html_comments(text, pre_lines_out=None):
+def strip_html_comments(text, pre_lines_out=None, html_block_lines_out=None):
     """Markdown で表示されない HTML コメントだけを外す。
 
     インラインコードやフェンスの中の `<!--` はコメントではなく表示される文字なので、
@@ -469,7 +503,9 @@ def strip_html_comments(text, pre_lines_out=None):
     in_comment = False
     in_comment_owner = None
     details_depth = 0
+    details_stack = []
     html_block_active = False
+    html_block_container = 0
     pre_html_block = False
     pre_close_line = False
     pre_segments = []
@@ -479,6 +515,11 @@ def strip_html_comments(text, pre_lines_out=None):
     at_line_start = True
     line_blank = True
     end_of_text = len(text)
+    line_starts = [0] + [pos + 1 for pos, ch in enumerate(text) if ch == "\n"]
+    html_block_lines = set()
+
+    def line_number(pos):
+        return bisect.bisect_right(line_starts, pos) - 1
 
     def emit_chunk(chunk):
         if details_depth:
@@ -627,10 +668,26 @@ def strip_html_comments(text, pre_lines_out=None):
             i += 4
             at_line_start = False
             continue
-        if html_block_active and not details_depth and top_level_heading_start(i):
+        if html_block_active and at_line_start:
+            block_line_start = text.rfind("\n", 0, i) + 1
+            block_line_end = text.find("\n", i)
+            block_line_end = end_of_text if block_line_end == -1 else block_line_end
+            blank_block_line = not text[block_line_start:block_line_end].strip()
+            if line_container_starts.get(block_line_start, 0) < html_block_container and not blank_block_line:
+                # リストの項目を出た所では HTML ブロックを続けない。次の項目のコード例を実タグと取り違えないため。
+                # 空行はリストの continuation になりうるので終えず、字下げの無い次の非空行で終える。
+                html_block_active = False
+                if pre_html_block and pre_start is not None:
+                    pre_segments.append((pre_start, i))
+                pre_html_block = False
+                pre_close_line = False
+                pre_start = None
+        if html_block_active and html_block_container > 0 and not details_depth and top_level_heading_start(i):
             html_block_active = False
         if not html_block_active and html_block_line_start(text, i):
+            html_block_lines.add(line_number(i))
             html_block_active = True
+            html_block_container = line_container_starts.get(text.rfind("\n", 0, i) + 1, 0)
             pre_html_block = re.match(r"<pre(?=[\s/>])", text[i:], re.I) is not None
             if pre_html_block:
                 pre_start = i
@@ -641,7 +698,12 @@ def strip_html_comments(text, pre_lines_out=None):
             pre_close_line = True
         details_close = DETAILS_CLOSE_TAG.match(text, i)
         if details_close and backslashes % 2 == 0 and not angle_link_destination(text, i):
-            details_depth = max(0, details_depth - 1)
+            if details_stack:
+                hidden = details_stack.pop()
+                if hidden:
+                    details_depth = max(0, details_depth - 1)
+            else:
+                details_depth = max(0, details_depth - 1)
             tag_text = details_close.group(0)
             out.append("\n" * tag_text.count("\n"))
             i = details_close.end()
@@ -652,7 +714,10 @@ def strip_html_comments(text, pre_lines_out=None):
         if details_open_end_pos is not None and backslashes % 2 == 0 and not angle_link_destination(text, i):
             tag_text = text[i:details_open_end_pos]
             if not tag_text.rstrip().endswith("/>"):
-                details_depth += 1
+                hidden = "open" not in html_attributes(tag_text)
+                details_stack.append(hidden)
+                if hidden:
+                    details_depth += 1
             out.append("\n" * tag_text.count("\n"))
             i = details_open_end_pos
             at_line_start = False
@@ -663,9 +728,16 @@ def strip_html_comments(text, pre_lines_out=None):
             tag_text = text[i:tag_end]
             if not details_depth and re.match(r"<br(?=[\s/>])", tag_text, re.I):
                 out.append(" ")
-            href = re.match(r"<a(?=[\s/>])", tag_text, re.I) and HREF_ATTR.search(tag_text)
+            attrs = html_attributes(tag_text)
+            href = re.match(r"<a(?=[\s/>])", tag_text, re.I) and attrs.get("href")
             if href and not details_depth and anchor_has_visible_content(text, tag_end):
-                out.append(" " + HREF_VALUE_MARK + href.group(2) + HREF_VALUE_MARK + " ")
+                href_text = re.sub(r"[\r\n]+", " ", href)
+                out.append(" " + HREF_VALUE_MARK + href_text + HREF_VALUE_MARK + " ")
+            image = re.match(r"<img(?=[\s/>])", tag_text, re.I) and (attrs.get("src") or attrs.get("srcset"))
+            if image and not details_depth:
+                # 画像そのものは読者に見える本文なので、空欄判定へだけ存在を伝える。
+                # URL は関連Issueの参照へ混入させない。
+                out.append(IMAGE_VALUE_MARK)
             out.append("\n" * tag_text.count("\n"))
             i = tag_end
             at_line_start = False
@@ -695,6 +767,8 @@ def strip_html_comments(text, pre_lines_out=None):
             out.append(ch)
         at_line_start = ch == "\n"
         if ch == "\n":
+            if html_block_active:
+                html_block_lines.add(line_number(i))
             if line_blank and not pre_html_block:
                 html_block_active = False
             if pre_close_line:
@@ -708,10 +782,13 @@ def strip_html_comments(text, pre_lines_out=None):
         elif not ch.isspace():
             line_blank = False
         i += 1
+    if html_block_active and end_of_text:
+        html_block_lines.add(line_number(end_of_text - 1))
+    if html_block_lines_out is not None:
+        html_block_lines_out.update(html_block_lines)
     if pre_html_block and pre_start is not None:
         pre_segments.append((pre_start, end_of_text))
     if pre_lines_out is not None:
-        line_starts = [0] + [pos + 1 for pos, ch in enumerate(text) if ch == "\n"]
         for start, end in pre_segments:
             first = bisect.bisect_right(line_starts, start) - 1
             last = bisect.bisect_right(line_starts, max(start, end - 1)) - 1
@@ -771,6 +848,7 @@ WIDTH = str.maketrans({
     "（": "(", "）": ")", "［": "[", "］": "]", "｛": "{", "｝": "}",
     "？": "?", "！": "!", "：": ":", "；": ";", "　": " ",
 })
+WIDTH.update(str.maketrans("０１２３４５６７８９", "0123456789"))
 KIND_KEYS = {"aliases", "extra_sections", "optional", "require_issue_link_keyword"}
 
 
@@ -822,7 +900,8 @@ def section_maps(text):
     list_indented, line_containers, markdown_code_lines, line_section_containers = scan_list_fences(text)
     original_lines = markdown_lines(text)
     pre_content_lines = set()
-    text = strip_html_comments(text, pre_content_lines)
+    html_block_lines = set()
+    text = strip_html_comments(text, pre_content_lines, html_block_lines)
     stripped_lines = markdown_lines(text)
     code_lines = set(markdown_code_lines) | pre_content_lines
     out = {}
@@ -837,7 +916,7 @@ def section_maps(text):
         # 連結で見出しを新設せず、見出しの中のコメントだけは表示名から外す。
         raw_match = (
             match_heading(original_line, line_containers.get(line_no, 0))
-            if line_no not in code_lines and line.strip()
+            if line_no not in code_lines and line_no not in html_block_lines and line.strip()
             else None
         )
         if raw_match:
@@ -845,9 +924,15 @@ def section_maps(text):
             if not stripped_match:
                 raw_match = None
         if raw_match:
-            title = stripped_match.group(2).strip()
+            title = stripped_match.group(2).replace(IMAGE_VALUE_MARK, "").strip()
             level = len(raw_match.group(1))
             container = heading_container(original_line, line_section_containers.get(line_no, line_containers.get(line_no, 0)))
+            if is_list_item_heading(original_line):
+                # 箇条書きの項目は、見出しレベルが深くても前の項目の小見出しではない。
+                # 兄弟項目へ移った時に前の必須欄へ本文を入れ続けないよう、同じ項目幅で開いた欄を先に閉じる。
+                while open_sections and open_sections[-1][4] == container:
+                    old_title, _, buf, direct_buf, _ = open_sections.pop()
+                    merge(old_title, buf, direct_buf)
             close_for_heading(level, container)
             open_sections.append((title, level, [], [], container))
         else:
@@ -879,13 +964,59 @@ def sections(text):
     return section_maps(text)[0]
 
 
-def normalize_title(title):
+HEADING_NUMBER_PREFIX = re.compile(r"^(?:[①-⑳]\s*|\d{1,2}(?:[、,，)）]\s*|\.(?=\s|$)\s*|\s+)|\s+)")
+
+
+def normalize_title_text(title):
+    """照合用に、空白と全角半角の括弧・記号をそろえる。番号は残す。"""
+    return (title or "").strip().translate(WIDTH).lower()
+
+
+def has_heading_number_prefix(title):
+    """見出しの先頭が順番を示す番号か。"""
+    return HEADING_NUMBER_PREFIX.match(normalize_title_text(title)) is not None
+
+
+def starts_numeric_name(title):
+    """欄名が、意味を持つ数字で始まるか。"""
+    return re.match(r"^[0-9①-⑳]", normalize_title_text(title)) is not None
+
+
+def normalize_title(title, strip_number=True):
     """照合用に、空白と全角半角の括弧・記号をそろえる。"""
-    t = (title or "").strip().translate(WIDTH).lower()
+    t = normalize_title_text(title)
+    if strip_number:
+        # 見出しの先頭の番号は順番を示す印なので、装飾の番号としても照合できるようにする。
+        # 丸数字は空白がなくても番号と分かる。算用数字は小数点や年号と取り違えないよう、
+        # 区切りか空白が続く時だけ外す。
+        t = HEADING_NUMBER_PREFIX.sub("", t, count=1)
     t = re.sub(r"\s+", " ", t)
     t = re.sub(r"\s*\(\s*", "(", t)
     t = re.sub(r"\s*\)\s*", ")", t)
     return t
+
+
+ORDINAL_BEFORE_NUMERIC_NAME = re.compile(r"(?:\d{1,2}|[①-⑳])\s*[、,，)）.]?\s*$")
+
+
+def contains_numeric_section_name(title, name):
+    """数字入りの欄名が、別の数字や順番の番号の一部でなく現れるか。"""
+    pos = title.find(name)
+    while pos >= 0:
+        if not ORDINAL_BEFORE_NUMERIC_NAME.search(title[:pos]):
+            return True
+        pos = title.find(name, pos + 1)
+    return False
+
+
+def title_keys_for_name(title, raw_name):
+    """欄名ごとの規則で、見出しの照合候補を返す。"""
+    keys = [normalize_title(title, strip_number=False)]
+    if not starts_numeric_name(raw_name):
+        stripped = normalize_title(title)
+        if stripped not in keys:
+            keys.append(stripped)
+    return keys
 
 
 def heading_matches(title, names):
@@ -894,24 +1025,34 @@ def heading_matches(title, names):
     文字列の別名は従来どおり部分一致。設定で {"text": "変更", "match": "exact"}
     または "prefix" を渡した別名だけ、完全一致か前方一致で見る。
     """
-    t = normalize_title(title)
-    if not t:
-        return False
     for name in names:
         if isinstance(name, dict):
-            n = normalize_title(name.get("text", ""))
+            raw_name = name.get("text", "")
             mode = name.get("match")
         else:
-            n = normalize_title(name)
+            raw_name = name
             mode = "contains"
+        n = normalize_title(raw_name, strip_number=False)
         if not n:
             continue
-        if mode == "exact" and t == n:
-            return True
-        if mode == "prefix" and t.startswith(n):
-            return True
-        if mode == "contains" and n in t:
-            return True
+        # 設定名に数字が入っている時は、その数字が欄を区別する意味を持つ。
+        # 一方で `1)変更` のような順番の印は、設定名に数字がない時だけ外して照合する。
+        titles = title_keys_for_name(title, raw_name)
+        for t in titles:
+            if not t:
+                continue
+            if mode == "exact" and t == n:
+                return True
+            if mode == "prefix" and t.startswith(n):
+                return True
+            if mode == "contains":
+                # 数字で始まる欄名をそのまま部分一致で拾うと、`12 系` が `2 系` に見える。
+                # 数字は欄の区別なので、直前が別の数字や順番の番号で終わる時だけ外す。
+                if starts_numeric_name(raw_name):
+                    if contains_numeric_section_name(t, n):
+                        return True
+                elif n in t:
+                    return True
     return False
 
 
@@ -1099,8 +1240,14 @@ def check(text, kind, config=None):
     problems = []
     for label, names, optional in section_plan(kind, cfg):
         matching_titles = [t for t in found if heading_matches(t, names)]
-        exact_names = {normalize_title(n.get("text", "") if isinstance(n, dict) else n) for n in names}
-        exact_titles = [t for t in matching_titles if normalize_title(t) in exact_names]
+        exact_titles = []
+        for t in matching_titles:
+            for n in names:
+                raw_name = n.get("text", "") if isinstance(n, dict) else n
+                exact_name = normalize_title(raw_name, strip_number=False)
+                if exact_name and exact_name in title_keys_for_name(t, raw_name):
+                    exact_titles.append(t)
+                    break
         exact_pairs = [(t, found[t]) for t in exact_titles]
         exact_title_set = set(exact_titles)
         other_pairs = [(t, found[t]) for t in matching_titles if t not in exact_title_set]
@@ -1127,8 +1274,26 @@ def check(text, kind, config=None):
             problems.append(f"見出し「{label}」がありません")
         elif kind == "pr" and label == "関連Issue":
             strict = bool(((cfg or {}).get("pr") or {}).get("require_issue_link_keyword"))
+            reference_titles = list(candidate_titles)
+            candidate_line_sets = {
+                title: {line_no for line_no in aggregate_line_numbers.get(title, []) if line_no is not None}
+                for title in candidate_titles
+            }
+            for title in matching_titles:
+                if title in reference_titles:
+                    continue
+                direct_lines = {
+                    line_no
+                    for group in direct_line_numbers.get(title, [])
+                    for line_no in group
+                    if line_no is not None
+                }
+                # 別名の親欄の下へ、同じ欄を表す小見出しで参照を書く形がある。
+                # 無関係な小見出しの参照は入れないが、同じ欄名に合う子だけは親の一部として読む。
+                if direct_lines and any(direct_lines <= lines for lines in candidate_line_sets.values()):
+                    reference_titles.append(title)
             ref_bodies = []
-            for title in candidate_titles:
+            for title in reference_titles:
                 direct_bodies = direct_found.get(title, [])
                 line_number_groups = direct_line_numbers.get(title, [])
                 for direct_body, line_numbers in zip(direct_bodies, line_number_groups):

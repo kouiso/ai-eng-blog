@@ -211,6 +211,23 @@ describe('書き方チェックの見出し解析（brain #327 の修正を含�
     expect(r.problems).toContain('見出し「変更内容」がありません');
   });
 
+  test('別名の親見出しの下の関連Issue小見出しにある参照を読む', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'text-checks-headings-'));
+    try {
+      const configFile = path.join(dir, 'headings.json');
+      writeFileSync(
+        configFile,
+        JSON.stringify({ pr: { aliases: { 関連Issue: ['Issue リンク'] } } }),
+      );
+      const body = '## 概要\n書いた\n## 変更内容\n直した\n## 3, Issue リンク\n説明\n### 関連Issue（実装）\nRefs #123\n';
+      expect(caller.runFormatCheck(body, 'pr', { configFile })).toEqual({ ok: true, problems: [] });
+      const unrelated = '## 概要\n書いた\n## 変更内容\n直した\n## 3, Issue リンク\n説明\n### メモ\nRefs #123\n';
+      expect(caller.runFormatCheck(unrelated, 'pr', { configFile }).problems).toContain('「関連Issue」に #番号 か issue の URL がありません');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test('関連Issueの正式な見出しは補足の子見出しより先に使う', () => {
     const pr = '## 概要\n書いた。\n## 変更内容\n直した。\n## 関連Issue\nRefs #61\n### 関連 Issue の補足\n補足だけ。\n';
     expect(caller.runFormatCheck(pr, 'pr', CORE)).toEqual({ ok: true, problems: [] });
