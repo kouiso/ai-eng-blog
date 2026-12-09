@@ -1,4 +1,4 @@
-状態: 作業中
+状態: 済み（PR #129）
 
 # #122 MCP/OAuth/Bearer と Basic 認証の両立
 
