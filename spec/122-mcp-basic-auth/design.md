@@ -23,7 +23,7 @@ Worker 入口の Basic 認証は「セットアップと通常の管理画面を
 1. `/_emdash/api/mcp`。未認証でも EmDash まで届け、OAuth discovery 付きの 401 を返させる。Bearer はここでは検証せず、EmDash の正規の認証・scope 判定に任せる。
 2. OAuth/discovery/クライアント登録/トークン交換/device flow の endpoint: `/_emdash/.well-known/auth`、`/_emdash/api/oauth/*`、`/_emdash/oauth/authorize`。
 3. OAuth/device flow の consent の前に必要なログイン境界: `/_emdash/admin/login`、`/_emdash/api/auth/mode`、`/_emdash/api/auth/passkey/options`、`/_emdash/api/auth/passkey/verify`。device consent がログイン状態を読む `GET /_emdash/api/auth/me` だけは通し、表示設定を書く POST は通さない。
-4. Bearer を伴う `/_emdash/api/*`（ただし setup API・auth API・co-editing room を除く）。Bearer の有無だけ見て通し、有効性は EmDash に任せる。無効 token でも EmDash が 401 を返すので、入口で塞がなくてよい。表記は EmDash と同じく `Bearer ` で始まるものだけに限り、符号化や冗長な区切りを含むパスは Astro の経路解決と EmDash の scope 判定がずれうるので通さない。
+4. Bearer を伴う `/_emdash/api/*`（ただし setup API・auth API・co-editing room を除く）。Bearer の有無だけ見て通し、有効性は EmDash に任せる。無効 token でも EmDash が 401 を返すので、入口で塞がなくてよい。表記は EmDash と同じく `Bearer ` で始まるものだけに限り、符号化や冗長な区切りを含むパスは Astro の経路解決と EmDash の scope 判定がずれうるので通さない。ただし content item の id は Unicode slug を符号化して運ぶので、collection・操作名など経路を決める部分が変わらず、復号しても区切りや `..` を生まない場合だけ通す。
 5. 既存どおり、公開ページと公開画像 read は認証なし。
 
 通さないもの:

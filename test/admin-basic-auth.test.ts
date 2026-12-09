@@ -160,6 +160,23 @@ describe("gateAdminRequest", () => {
 		},
 	);
 
+	it("Bearer を伴う日本語 slug の content API は、符号化のままの正当な入力として EmDash へ通す", async () => {
+		expect(
+			await gateAdminRequest(
+				req("/_emdash/api/content/posts/%E7%94%9F%E6%88%90ai", "Bearer ec_pat_dummy"),
+				CREDS,
+			),
+		).toBeNull();
+	});
+
+	it.each([
+		"/_emdash/api/content/posts/a%2fb",
+		"/_emdash/api/content/posts/a%5cb",
+		"/_emdash/api/content/%70osts/01JABCDEF",
+	])("Bearer を伴っても経路の境界を変える %s は 401", async (path) => {
+		expect((await gateAdminRequest(req(path, "Bearer ec_pat_dummy"), CREDS))?.status).toBe(401);
+	});
+
 	it.each(["bearer ec_pat_dummy", "BEARER ec_pat_dummy"])(
 		"EmDash が Bearer と解釈しない %s では session 認証へ落ちないよう 401",
 		async (authorization) => {

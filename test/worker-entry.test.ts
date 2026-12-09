@@ -140,6 +140,19 @@ describe("src/worker.ts の入口", () => {
 		expect(mocks.handlerFetch).toHaveBeenCalledTimes(1);
 	});
 
+	it("Bearer を伴う日本語 slug の content API は符号化のまま handler.fetch へ渡す", async () => {
+		const env = {
+			ADMIN_BASIC_USER: CREDS.user,
+			ADMIN_BASIC_PASSWORD: CREDS.password,
+		};
+		const res = await callWorker(
+			request("/_emdash/api/content/posts/%E7%94%9F%E6%88%90ai", { authorization: "Bearer ec_pat_dummy" }),
+			env,
+		).responsePromise;
+		expect(res.status).toBe(200);
+		expect(mocks.handlerFetch).toHaveBeenCalledTimes(1);
+	});
+
 	it("EmDash が解釈しない bearer 表記では session 認証へ落とさず 401", async () => {
 		const env = {
 			ADMIN_BASIC_USER: CREDS.user,

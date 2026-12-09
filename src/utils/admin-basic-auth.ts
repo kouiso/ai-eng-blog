@@ -155,6 +155,55 @@ function hasBearerAuthorization(header: string | null): boolean {
 	return header !== null && header.startsWith("Bearer ") && header.length > "Bearer ".length;
 }
 
+function decodePathSegment(segment: string): string | null {
+	let current = segment;
+	let settled = false;
+	for (let i = 0; i < MAX_DECODE_ROUNDS; i++) {
+		let decoded: string;
+		try {
+			decoded = decodeURIComponent(current);
+		} catch {
+			return null;
+		}
+		if (decoded === current) {
+			settled = true;
+			break;
+		}
+		current = decoded;
+	}
+	return settled ? current : null;
+}
+
+function isEncodedContentItemPath(pathname: string, normalizedPath: string): boolean {
+	const rawSegments = pathname.toLowerCase().split("/").slice(1);
+	const normalizedSegments = normalizedPath.split("/").slice(1);
+	if (rawSegments.length !== normalizedSegments.length || rawSegments.length < 5) return false;
+	if (normalizedSegments[0] !== "_emdash" || normalizedSegments[1] !== "api" || normalizedSegments[2] !== "content") {
+		return false;
+	}
+	for (let i = 0; i < rawSegments.length; i++) {
+		const raw = rawSegments[i];
+		const normalized = normalizedSegments[i];
+		if (raw === undefined || normalized === undefined || raw === "") return false;
+		// content item の id だけは Unicode slug を運ぶ。scope は `/content` の prefix で決まり、
+		// id は操作と scope の境界を決めないので、符号化された文字列を復号後の同じ id として通す
+		if (i === 4) {
+			const decoded = decodePathSegment(raw);
+			if (decoded === null || decoded.toLowerCase() !== normalized) return false;
+			// 復号で区切りや巡回へ化ける id は、Astro の経路解決と EmDash の見え方をずらすので通さない
+			if (decoded.includes("/") || decoded.includes("\\") || decoded === "." || decoded === "..") return false;
+			continue;
+		}
+		// collection や publish など経路を決める部分は、符号化した形を canonical として扱わない
+		if (raw !== normalized) return false;
+	}
+	return true;
+}
+
+function hasCanonicalBearerApiPath(pathname: string, normalizedPath: string): boolean {
+	return pathname.toLowerCase() === normalizedPath || isEncodedContentItemPath(pathname, normalizedPath);
+}
+
 /**
  * 管理画面のパスで認証が通らなければ 401 の Response を返す。通すとき、公開のパスのとき、
  * 公開の画像の読み取りのときは null。
@@ -175,9 +224,10 @@ export async function gateAdminRequest(request: Request, credentials: AdminBasic
 		// Bearer の中身はここで検証しない。無効 token かどうかまで入口で判断すると、EmDash の
 		// token 解決と失効の正本を写すことになる。setup、認証情報の登録、co-editing room は
 		// Bearer pass-through に入れず、初回セットアップと管理者のログイン境界を守る。
-		// 符号化や冗長な区切りを含むパスは、Astro の経路解決と EmDash の scope 判定がずれうるので通さない
+		// 符号化や冗長な区切りを含むパスは、Astro の経路解決と EmDash の scope 判定がずれうるので通さない。
+		// ただし content item の id は Unicode slug を符号化して運ぶので、経路を決める部分が変わらない時だけ認める
 		if (
-			pathname.toLowerCase() === normalizedPath &&
+			hasCanonicalBearerApiPath(pathname, normalizedPath) &&
 			isAdminApiPath(normalizedPath) &&
 			!isSetupApiPath(normalizedPath) &&
 			!isAuthApiPath(normalizedPath) &&
