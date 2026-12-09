@@ -219,7 +219,7 @@ describe('書き方チェックの見出し解析（brain #327 の修正を含�
         configFile,
         JSON.stringify({ pr: { aliases: { 関連Issue: ['Issue リンク'] } } }),
       );
-      const body = '## 概要\n書いた\n## 変更内容\n直した\n## 3, Issue リンク\n説明\n### 関連Issue（実装）\nRefs #123\n';
+      const body = '## 概要\n書いた\n## 変更内容\n直した\n## 3, Issue リンク\n説明\n### 関連Issue（実装）\nRefs #123\n\n## スクリーンショット\nなし\n';
       expect(caller.runFormatCheck(body, 'pr', { configFile })).toEqual({ ok: true, problems: [] });
       const unrelated = '## 概要\n書いた\n## 変更内容\n直した\n## 3, Issue リンク\n説明\n### メモ\nRefs #123\n';
       expect(caller.runFormatCheck(unrelated, 'pr', { configFile }).problems).toContain('「関連Issue」に #番号 か issue の URL がありません');
