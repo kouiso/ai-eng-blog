@@ -10,7 +10,7 @@ export default defineConfig({
 		},
 	},
 	test: {
-		include: ["test/**/*.test.ts"],
+		include: ["test/**/*.test.ts", ".github/scripts/**/*.test.mjs"],
 		environment: "node",
 	},
 });
