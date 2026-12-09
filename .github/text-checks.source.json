@@ -4,7 +4,7 @@
   "repo": "kouiso/brain",
   "issue": 110,
   "branch": "devin/text-checks-誤検知修正",
-  "commit": "ad626995f10029381765040512dfbcff33706fd0",
+  "commit": "f7c6ee847e7fc2d2b9bad58be88f5bd4b0691c7c",
   "files": [
     {
       "path": ".github/scripts/text-checks/public_text_check.py",
