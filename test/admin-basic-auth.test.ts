@@ -100,12 +100,114 @@ describe("gateAdminRequest", () => {
 		"/_emdash/admin/setup",
 		"/_emdash/api/setup/status",
 		"/_emdash/api/auth/passkey/register/options",
-		"/_emdash/api/mcp",
 		"/%5Femdash/admin",
 		"//_emdash/admin",
 		"/_EMDASH/admin",
 	])("%s は認証なしで 401", async (path) => {
 		expect((await gateAdminRequest(req(path), CREDS))?.status).toBe(401);
+	});
+
+	it.each([
+		"/_emdash/api/mcp",
+		"/_emdash/.well-known/auth",
+		"/_emdash/api/oauth/register",
+		"/_emdash/api/oauth/token",
+		"/_emdash/api/oauth/token/refresh",
+		"/_emdash/api/oauth/token/revoke",
+		"/_emdash/api/oauth/device/code",
+		"/_emdash/api/oauth/device/token",
+		"/_emdash/api/oauth/device/authorize",
+		"/_emdash/oauth/authorize",
+		"/_emdash/admin/device",
+		"/_emdash/admin/login",
+		"/_emdash/api/auth/me",
+		"/_emdash/api/auth/mode",
+		"/_emdash/api/auth/passkey/options",
+		"/_emdash/api/auth/passkey/verify",
+	])("%s は Basic なしで EmDash の認証境界へ通す", async (path) => {
+		expect(await gateAdminRequest(req(path), CREDS)).toBeNull();
+	});
+
+	it("POST の MCP と OAuth token も Basic なしで EmDash の認証境界へ通す", async () => {
+		expect(await gateAdminRequest(req("/_emdash/api/mcp", undefined, "POST"), CREDS)).toBeNull();
+		expect(await gateAdminRequest(req("/_emdash/api/oauth/token", undefined, "POST"), CREDS)).toBeNull();
+	});
+
+	it("auth/me の POST は device consent の読み取りに不要なので Basic なしで 401", async () => {
+		expect((await gateAdminRequest(req("/_emdash/api/auth/me", undefined, "POST"), CREDS))?.status).toBe(401);
+	});
+
+	it("符号化した OAuth endpoint も、正規化後に同じ公開境界として扱う", async () => {
+		expect(await gateAdminRequest(req("/%5Femdash/api/oauth/token"), CREDS)).toBeNull();
+		expect(await gateAdminRequest(req("//_emdash/api/oauth/device/code"), CREDS)).toBeNull();
+	});
+
+	it.each([
+		"/_emdash/api/oauth/tokenish",
+		"/_emdash/api/oauth/registermember",
+		"/_emdash/api/oauth/../setup/status",
+		"/_emdash/admin/device/extra",
+		"/_emdash/api/auth/me/extra",
+		"/_emdash/api/setup/status",
+	])("%s は公開認証境界の見た目が似ていても 401", async (path) => {
+		expect((await gateAdminRequest(req(path), CREDS))?.status).toBe(401);
+	});
+
+	it.each(["/_emdash/api/mcp", "/_emdash/api/content/posts/01JABCDEF", "/_emdash/api/settings"])(
+		"Bearer を伴う %s は token 検証を二重にせず EmDash へ通す",
+		async (path) => {
+			expect(await gateAdminRequest(req(path, "Bearer ec_pat_dummy"), CREDS)).toBeNull();
+		},
+	);
+
+	it("Bearer を伴う日本語 slug の content API は、符号化のままの正当な入力として EmDash へ通す", async () => {
+		expect(
+			await gateAdminRequest(
+				req("/_emdash/api/content/posts/%E7%94%9F%E6%88%90ai", "Bearer ec_pat_dummy"),
+				CREDS,
+			),
+		).toBeNull();
+	});
+
+	it.each([
+		"/_emdash/api/content/posts/a%2fb",
+		"/_emdash/api/content/posts/a%5cb",
+		"/_emdash/api/content/%70osts/01JABCDEF",
+	])("Bearer を伴っても経路の境界を変える %s は 401", async (path) => {
+		expect((await gateAdminRequest(req(path, "Bearer ec_pat_dummy"), CREDS))?.status).toBe(401);
+	});
+
+	it.each(["bearer ec_pat_dummy", "BEARER ec_pat_dummy"])(
+		"EmDash が Bearer と解釈しない %s では session 認証へ落ちないよう 401",
+		async (authorization) => {
+			expect((await gateAdminRequest(req("/_emdash/api/admin/users", authorization), CREDS))?.status).toBe(401);
+		},
+	);
+
+	it("符号化で backup へ解決する settings API は、scope 判定と経路がずれるので Bearer だけでは 401", async () => {
+		const res = await gateAdminRequest(
+			req("/_emdash/api/settings/%62ackups/export", "Bearer ec_pat_dummy"),
+			CREDS,
+		);
+		expect(res?.status).toBe(401);
+	});
+
+	it.each(["/_emdash/api/setup/status", "/_emdash/api/setup/admin"])(
+		"Bearer を伴っても setup API の %s は Basic なしで 401",
+		async (path) => {
+			expect((await gateAdminRequest(req(path, "Bearer ec_pat_dummy"), CREDS))?.status).toBe(401);
+		},
+	);
+
+	it.each(["/_emdash/api/auth/passkey/register/options", "/_emdash/api/auth/passkey/register/verify"])(
+		"Bearer を伴っても passkey 登録 API の %s は Basic なしで 401",
+		async (path) => {
+			expect((await gateAdminRequest(req(path, "Bearer ec_pat_dummy"), CREDS))?.status).toBe(401);
+		},
+	);
+
+	it("Bearer を伴う admin UI は API ではないので Basic なしで 401", async () => {
+		expect((await gateAdminRequest(req("/_emdash/admin", "Bearer ec_pat_dummy"), CREDS))?.status).toBe(401);
 	});
 
 	it.each(["/_emdash/api/media/file/01JABCDEF.jpg", "/_emdash/api/media/file/a-b_c.png"])(
