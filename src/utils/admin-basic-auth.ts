@@ -32,7 +32,6 @@ const PUBLIC_AUTH_PROTOCOL_PATHS = new Set([
 	"/_emdash/oauth/authorize",
 	"/_emdash/admin/device",
 	"/_emdash/admin/login",
-	"/_emdash/api/auth/me",
 	"/_emdash/api/auth/mode",
 	"/_emdash/api/auth/passkey/options",
 	"/_emdash/api/auth/passkey/verify",
@@ -151,7 +150,9 @@ function isCoEditingRoomPath(normalizedPath: string): boolean {
 }
 
 function hasBearerAuthorization(header: string | null): boolean {
-	return header !== null && /^bearer\s+\S+/i.test(header.trim());
+	// EmDash の Bearer 判定は大文字小文字を区別する。ここだけ広く認めると、EmDash 側では
+	// Bearer 不明のまま session cookie へ落ち、外側 Basic を越えた管理 API になる
+	return header !== null && header.startsWith("Bearer ") && header.length > "Bearer ".length;
 }
 
 /**
@@ -168,10 +169,15 @@ export async function gateAdminRequest(request: Request, credentials: AdminBasic
 	// とみなさず、従来どおり Basic へ進める
 	if (normalizedPath !== null) {
 		if (PUBLIC_AUTH_PROTOCOL_PATHS.has(normalizedPath)) return null;
+		// device consent は auth/me でログイン状態を読むだけ。同じ endpoint の POST は
+		// 管理者の表示設定を書くので、外側 Basic の外へ出さない
+		if (normalizedPath === "/_emdash/api/auth/me" && request.method === "GET") return null;
 		// Bearer の中身はここで検証しない。無効 token かどうかまで入口で判断すると、EmDash の
 		// token 解決と失効の正本を写すことになる。setup、認証情報の登録、co-editing room は
-		// Bearer pass-through に入れず、初回セットアップと管理者のログイン境界を守る
+		// Bearer pass-through に入れず、初回セットアップと管理者のログイン境界を守る。
+		// 符号化や冗長な区切りを含むパスは、Astro の経路解決と EmDash の scope 判定がずれうるので通さない
 		if (
+			pathname.toLowerCase() === normalizedPath &&
 			isAdminApiPath(normalizedPath) &&
 			!isSetupApiPath(normalizedPath) &&
 			!isAuthApiPath(normalizedPath) &&

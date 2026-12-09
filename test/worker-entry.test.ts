@@ -140,6 +140,39 @@ describe("src/worker.ts の入口", () => {
 		expect(mocks.handlerFetch).toHaveBeenCalledTimes(1);
 	});
 
+	it("EmDash が解釈しない bearer 表記では session 認証へ落とさず 401", async () => {
+		const env = {
+			ADMIN_BASIC_USER: CREDS.user,
+			ADMIN_BASIC_PASSWORD: CREDS.password,
+		};
+		const res = await callWorker(request("/_emdash/api/admin/users", { authorization: "bearer ec_pat_dummy" }), env).responsePromise;
+		expect(res.status).toBe(401);
+		expect(mocks.handlerFetch).not.toHaveBeenCalled();
+	});
+
+	it("符号化で backup へ解決する settings API は scope 判定のずれを防ぐため 401", async () => {
+		const env = {
+			ADMIN_BASIC_USER: CREDS.user,
+			ADMIN_BASIC_PASSWORD: CREDS.password,
+		};
+		const res = await callWorker(
+			request("/_emdash/api/settings/%62ackups/export", { authorization: "Bearer ec_pat_dummy" }),
+			env,
+		).responsePromise;
+		expect(res.status).toBe(401);
+		expect(mocks.handlerFetch).not.toHaveBeenCalled();
+	});
+
+	it("auth/me の POST は device consent の読み取りに不要なので 401", async () => {
+		const env = {
+			ADMIN_BASIC_USER: CREDS.user,
+			ADMIN_BASIC_PASSWORD: CREDS.password,
+		};
+		const res = await callWorker(request("/_emdash/api/auth/me", { method: "POST" }), env).responsePromise;
+		expect(res.status).toBe(401);
+		expect(mocks.handlerFetch).not.toHaveBeenCalled();
+	});
+
 	it("Bearer を伴っても setup API は 401 で handler.fetch を呼ばない", async () => {
 		const env = {
 			ADMIN_BASIC_USER: CREDS.user,

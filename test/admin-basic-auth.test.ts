@@ -133,6 +133,10 @@ describe("gateAdminRequest", () => {
 		expect(await gateAdminRequest(req("/_emdash/api/oauth/token", undefined, "POST"), CREDS)).toBeNull();
 	});
 
+	it("auth/me の POST は device consent の読み取りに不要なので Basic なしで 401", async () => {
+		expect((await gateAdminRequest(req("/_emdash/api/auth/me", undefined, "POST"), CREDS))?.status).toBe(401);
+	});
+
 	it("符号化した OAuth endpoint も、正規化後に同じ公開境界として扱う", async () => {
 		expect(await gateAdminRequest(req("/%5Femdash/api/oauth/token"), CREDS)).toBeNull();
 		expect(await gateAdminRequest(req("//_emdash/api/oauth/device/code"), CREDS)).toBeNull();
@@ -155,6 +159,21 @@ describe("gateAdminRequest", () => {
 			expect(await gateAdminRequest(req(path, "Bearer ec_pat_dummy"), CREDS)).toBeNull();
 		},
 	);
+
+	it.each(["bearer ec_pat_dummy", "BEARER ec_pat_dummy"])(
+		"EmDash が Bearer と解釈しない %s では session 認証へ落ちないよう 401",
+		async (authorization) => {
+			expect((await gateAdminRequest(req("/_emdash/api/admin/users", authorization), CREDS))?.status).toBe(401);
+		},
+	);
+
+	it("符号化で backup へ解決する settings API は、scope 判定と経路がずれるので Bearer だけでは 401", async () => {
+		const res = await gateAdminRequest(
+			req("/_emdash/api/settings/%62ackups/export", "Bearer ec_pat_dummy"),
+			CREDS,
+		);
+		expect(res?.status).toBe(401);
+	});
 
 	it.each(["/_emdash/api/setup/status", "/_emdash/api/setup/admin"])(
 		"Bearer を伴っても setup API の %s は Basic なしで 401",
