@@ -7,9 +7,10 @@ const require = createRequire(import.meta.url);
 const { assignPullRequestAuthor }: any = require('../.github/scripts/assign-pr-author.cjs');
 
 function contextFor(pr: any) {
+  const { action = 'opened', ...pullRequest } = pr;
   return {
     repo: { owner: 'kouiso', repo: 'ai-eng-blog' },
-    payload: { pull_request: { number: 12, ...pr } },
+    payload: { action, pull_request: { number: 12, ...pullRequest } },
   };
 }
 
@@ -105,6 +106,51 @@ describe('PR作成者の担当者設定', () => {
     });
     expect(result).toEqual({ changed: false, assignee: 'kouiso', failed: true });
     expect(warnings).toEqual(['PR作成者の担当者確認に失敗しました: rate limited']);
+  });
+
+  test('synchronize では、作成者を手で外した履歴がある時は担当者へ戻さない', async () => {
+    const calls: any[] = [];
+    const github = {
+      rest: {
+        issues: {
+          get: async () => ({ data: { assignees: [] } }),
+          addAssignees: (input: any) => calls.push(input),
+          listEventsForTimeline: async () => ({}),
+        },
+      },
+      paginate: async () => [
+        { event: 'assigned', assignee: { login: 'kouiso' } },
+        { event: 'unassigned', assignee: { login: 'kouiso' } },
+      ],
+    };
+    const result = await assignPullRequestAuthor({
+      github,
+      core: { warning: () => {} },
+      context: contextFor({ action: 'synchronize', user: { login: 'kouiso', type: 'User' } }),
+    });
+    expect(result).toEqual({ skipped: '作成者は手で担当から外されています' });
+    expect(calls).toEqual([]);
+  });
+
+  test('synchronize でも、外した履歴が無ければ競合解消後の初回として担当者にする', async () => {
+    const calls: any[] = [];
+    const github = {
+      rest: {
+        issues: {
+          get: async () => ({ data: { assignees: [] } }),
+          addAssignees: (input: any) => calls.push(input),
+          listEventsForTimeline: async () => ({}),
+        },
+      },
+      paginate: async () => [],
+    };
+    const result = await assignPullRequestAuthor({
+      github,
+      core: { warning: () => {} },
+      context: contextFor({ action: 'synchronize', user: { login: 'kouiso', type: 'User' } }),
+    });
+    expect(result).toEqual({ changed: true, assignee: 'kouiso' });
+    expect(calls).toHaveLength(1);
   });
 
   test('担当者設定に失敗しても例外で止めない', async () => {
