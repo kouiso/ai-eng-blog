@@ -132,6 +132,32 @@ describe('PR作成者の担当者設定', () => {
     expect(calls).toEqual([]);
   });
 
+  test('synchronize では、外した後に再オープンされている時は競合解消後の担当者設定をやり直す', async () => {
+    const calls: any[] = [];
+    const github = {
+      rest: {
+        issues: {
+          get: async () => ({ data: { assignees: [] } }),
+          addAssignees: (input: any) => calls.push(input),
+          listEventsForTimeline: async () => ({}),
+        },
+      },
+      paginate: async () => [
+        { event: 'assigned', assignee: { login: 'kouiso' } },
+        { event: 'unassigned', assignee: { login: 'kouiso' } },
+        { event: 'closed' },
+        { event: 'reopened' },
+      ],
+    };
+    const result = await assignPullRequestAuthor({
+      github,
+      core: { warning: () => {} },
+      context: contextFor({ action: 'synchronize', user: { login: 'kouiso', type: 'User' } }),
+    });
+    expect(result).toEqual({ changed: true, assignee: 'kouiso' });
+    expect(calls).toHaveLength(1);
+  });
+
   test('synchronize でも、外した履歴が無ければ競合解消後の初回として担当者にする', async () => {
     const calls: any[] = [];
     const github = {
