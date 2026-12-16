@@ -1007,7 +1007,8 @@ describe('workflow の配線', () => {
     expect(workflow).toContain("!github.event.changes.body && !github.event.changes.title) && 'meta') || 'body' }}");
     expect(workflow).toContain("github.event.comment.id || github.event.review.id");
     expect(workflow).toContain('issues: write');
-    expect(workflow).not.toContain('pull-requests: write');
+    // PR へのコメントは、issue だけでなく pull request の書き込み権限も必要（実PR #138 で issues:write だけの POST が 403）。
+    expect(workflow).toContain('pull-requests: write');
   });
 
   test('PR のコードは取り出さず、secret は2種を環境変数で受けて生の値は子プロセスへ渡さない', () => {

@@ -26,6 +26,8 @@ on:
 permissions:
   contents: read
   issues: write
+  # PR への通知コメントは pull request 側の権限も必要（issues: write だけでは 403）。
+  pull-requests: write
 
 # 検査した物（本文・コメント・レビュー）ごとに分ける。番号だけだと、同じ issue に続けて来たコメントの検査が取り消される。
 # 件名の編集も本文の編集も全体を検査するので同じ 'body' の鍵にする。分けると、古い本文で検査した回が後から通知と赤緑を上書きする。

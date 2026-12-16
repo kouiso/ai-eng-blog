@@ -141,11 +141,11 @@ describe('PRラベル付け', () => {
 
 
 describe('PRラベル workflow の権限', () => {
-  test('ラベル付けに要る最小権限だけを持つ', () => {
+  test('PR のラベル付けに要る最小権限だけを持つ', () => {
     const workflow = readFileSync(new URL('../.github/workflows/label-pr.yml', import.meta.url), 'utf8');
     expect(workflow).toContain('issues: write');
-    expect(workflow).toContain('pull-requests: read');
-    expect(workflow).not.toContain('pull-requests: write');
+    expect(workflow).toContain('pull-requests: write');
+    expect(workflow).not.toContain('pull-requests: read');
   });
 
   test('public repository で既定blockされる pull_request_target ではなく pull_request で起動する', () => {

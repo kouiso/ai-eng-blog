@@ -10,7 +10,8 @@ on:
 permissions:
   contents: read
   issues: write
-  pull-requests: read
+  # PR へのラベル付けは pull request 側の権限も必要（issues: write だけでは 403）。
+  pull-requests: write
 
 concurrency:
   group: label-pr-${{ github.event.pull_request.number }}
