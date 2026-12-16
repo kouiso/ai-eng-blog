@@ -34,7 +34,7 @@ describe('PRラベル選択', () => {
 });
 
 describe('PRラベル付け', () => {
-  function harness({ labels = [], failLabel = null }: { labels?: string[]; failLabel?: string | null } = {}) {
+  function harness({ labels = [], failLabel = null, fork = false }: { labels?: string[]; failLabel?: string | null; fork?: boolean } = {}) {
     const added: string[] = [];
     const created: string[] = [];
     const warnings: string[] = [];
@@ -62,7 +62,7 @@ describe('PRラベル付け', () => {
     };
     const context = {
       repo: { owner: 'kouiso', repo: 'ai-eng-blog' },
-      payload: { pull_request: { number: 12, head: { ref: 'feat/x' } } },
+      payload: { pull_request: { number: 12, head: { ref: 'feat/x', ...(fork ? { repo: { fork: true } } : {}) } } },
     };
     const core = { warning: (message: string) => warnings.push(message) };
     return { added, created, warnings, github, context, core };
@@ -74,6 +74,14 @@ describe('PRラベル付け', () => {
     expect(result.added).toEqual(['feature', 'dependencies']);
     expect(h.created).toEqual(['feature']);
     expect(h.added).toEqual(['feature', 'dependencies']);
+  });
+
+  test('forkのPRは読み取り専用なのでAPIを呼ばず対象外にする', async () => {
+    const h = harness({ fork: true });
+    const result = await labelPullRequest(h);
+    expect(result).toEqual({ skipped: 'forkのPRです' });
+    expect(h.added).toEqual([]);
+    expect(h.warnings).toEqual([]);
   });
 
   test('すでに付いているラベルは足し直さない', async () => {
@@ -138,5 +146,11 @@ describe('PRラベル workflow の権限', () => {
     expect(workflow).toContain('issues: write');
     expect(workflow).toContain('pull-requests: read');
     expect(workflow).not.toContain('pull-requests: write');
+  });
+
+  test('public repository で既定blockされる pull_request_target ではなく pull_request で起動する', () => {
+    const workflow = readFileSync(new URL('../.github/workflows/label-pr.yml', import.meta.url), 'utf8');
+    expect(workflow).toContain('  pull_request:');
+    expect(workflow).not.toMatch(/^\s+pull_request_target:/m);
   });
 });

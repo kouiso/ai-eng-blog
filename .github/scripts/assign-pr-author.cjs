@@ -8,6 +8,8 @@ function isBotPullRequest(user) {
 async function assignPullRequestAuthor({ github, core, context }) {
   const pr = context.payload.pull_request;
   if (!pr) return { skipped: 'pull_requestではありません' };
+  // fork の pull_request は token が読み取り専用なので、担当者 API へ進むと必ず失敗の警告になる。
+  if (pr.head?.repo?.fork) return { skipped: 'forkのPRです' };
   const author = pr.user?.login;
   if (!author || isBotPullRequest(pr.user)) return { skipped: 'botのPRです' };
   const owner = context.repo.owner;

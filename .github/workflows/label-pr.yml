@@ -1,9 +1,10 @@
 name: Label PR
 
-# PR のブランチ名と変更ファイルからラベルを足す（#3）。pull_request_target でも PR 側のコードは取り出さず、
-# 既定ブランチのこの小さなスクリプトだけを実行する。既にあるラベルは消さない。
+# PR のブランチ名と変更ファイルからラベルを足す（#3）。public repository では pull_request_target が既定で止まるため
+# pull_request で起動する。PR 側のコードは取り出さず、既定ブランチのこの小さなスクリプトだけを実行する。
+# 既にあるラベルは消さない。fork では token が読み取り専用なのでラベルを付けられない。
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize]
 
 permissions:

@@ -64,6 +64,26 @@ describe('PR作成者の担当者設定', () => {
     expect(calls).toEqual([]);
   });
 
+  test('forkのPRは読み取り専用なのでAPIを呼ばず対象外にする', async () => {
+    const warnings: string[] = [];
+    const github = {
+      rest: {
+        issues: {
+          get: async () => {
+            throw new Error('呼ばれないこと');
+          },
+        },
+      },
+    };
+    const result = await assignPullRequestAuthor({
+      github,
+      core: { warning: (message: string) => warnings.push(message) },
+      context: contextFor({ user: { login: 'outside-user', type: 'User' }, head: { repo: { fork: true } } }),
+    });
+    expect(result).toEqual({ skipped: 'forkのPRです' });
+    expect(warnings).toEqual([]);
+  });
+
   test('担当者の事前確認に失敗しても例外で止めない', async () => {
     const warnings: string[] = [];
     const github = {
@@ -115,5 +135,11 @@ describe('担当者設定 workflow の権限', () => {
     const workflow = readFileSync(new URL('../.github/workflows/assign-pr-author.yml', import.meta.url), 'utf8');
     expect(workflow).toContain('issues: write');
     expect(workflow).not.toContain('pull-requests:');
+  });
+
+  test('public repository で既定blockされる pull_request_target ではなく pull_request で起動する', () => {
+    const workflow = readFileSync(new URL('../.github/workflows/assign-pr-author.yml', import.meta.url), 'utf8');
+    expect(workflow).toContain('  pull_request:');
+    expect(workflow).not.toMatch(/^\s+pull_request_target:/m);
   });
 });
