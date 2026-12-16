@@ -140,6 +140,7 @@ describe('担当者設定 workflow の権限', () => {
   test('public repository で既定blockされる pull_request_target ではなく pull_request で起動する', () => {
     const workflow = readFileSync(new URL('../.github/workflows/assign-pr-author.yml', import.meta.url), 'utf8');
     expect(workflow).toContain('  pull_request:');
+    expect(workflow).toContain('types: [opened, reopened, synchronize]');
     expect(workflow).not.toMatch(/^\s+pull_request_target:/m);
   });
 });

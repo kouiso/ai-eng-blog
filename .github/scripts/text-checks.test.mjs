@@ -993,7 +993,7 @@ describe('workflow の配線', () => {
 
   test('ラベル変更とドラフト変更で古い結果を再検査できる', () => {
     expect(workflow).toContain('types: [opened, edited, reopened, labeled, unlabeled]');
-    expect(workflow).toContain('types: [opened, edited, reopened, ready_for_review, converted_to_draft]');
+    expect(workflow).toContain('types: [opened, edited, reopened, synchronize, ready_for_review, converted_to_draft]');
     expect(workflow.match(/types: \[created, edited, deleted\]/g)).toHaveLength(2);
   });
 

@@ -9,13 +9,14 @@ name: Text Checks
 # 処理の本体は caller の runTextChecks。yml には書かず、テストで動かせるようにしてある。
 # pull_request でも PR 側のコードは取り出さない（checkout は既定ブランチのまま）。
 # public repository では pull_request_target が既定で止まるため、PR 本文の検査は pull_request で起動する。
+# 競合のある PR では開いた時に走らないので、解消後の synchronize でも検査する。
 # fork の pull_request では secret と書き込み権限が効かないので、組み込み規則での検査までで、
 # 通知を書けないことは警告に出す（規則名と行番号だけ）。PR のコードはどのイベントでも取り出さない。
 on:
   issues:
     types: [opened, edited, reopened, labeled, unlabeled]
   pull_request:
-    types: [opened, edited, reopened, ready_for_review, converted_to_draft]
+    types: [opened, edited, reopened, synchronize, ready_for_review, converted_to_draft]
   issue_comment:
     types: [created, edited, deleted]
   pull_request_review:

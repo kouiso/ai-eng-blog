@@ -3,9 +3,10 @@ name: Assign PR Author
 # PR を作った人を担当者にする（#3）。public repository では pull_request_target が既定で止まるため
 # pull_request で起動する。PR 側のコードは取り出さず、既定ブランチのこの小さなスクリプトだけを実行する。
 # bot の PR は対象外。fork では token が読み取り専用なので担当者を付けられない。
+# 競合のある PR では opened/reopened が走らないので、解消後の synchronize でも起動する。
 on:
   pull_request:
-    types: [opened, reopened]
+    types: [opened, reopened, synchronize]
 
 permissions:
   contents: read
