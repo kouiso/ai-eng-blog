@@ -143,8 +143,8 @@ describe('PRラベル付け', () => {
 describe('PRラベル workflow の権限', () => {
   test('PR のラベル付けに要る最小権限だけを持つ', () => {
     const workflow = readFileSync(new URL('../.github/workflows/label-pr.yml', import.meta.url), 'utf8');
-    expect(workflow).toContain('issues: write');
     expect(workflow).toContain('pull-requests: write');
+    expect(workflow).not.toMatch(/^\s+issues: write$/m);
     expect(workflow).not.toContain('pull-requests: read');
   });
 

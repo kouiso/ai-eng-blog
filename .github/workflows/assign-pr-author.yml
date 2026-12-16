@@ -9,8 +9,7 @@ on:
 
 permissions:
   contents: read
-  issues: write
-  # PR に付ける担当者は pull request 側の権限も必要（issues: write だけでは 403）。
+  # PR に付ける担当者は pull request 側の権限が要る（issues: write だけでは 403）。
   pull-requests: write
 
 concurrency:

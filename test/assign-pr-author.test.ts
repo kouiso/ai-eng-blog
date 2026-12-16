@@ -131,10 +131,10 @@ describe('PR作成者の担当者設定', () => {
 
 
 describe('担当者設定 workflow の権限', () => {
-  test('PR の担当者 REST API に要る issues/write と pull-requests/write を持つ', () => {
+  test('PR の担当者 REST API に要る pull-requests/write だけを持つ', () => {
     const workflow = readFileSync(new URL('../.github/workflows/assign-pr-author.yml', import.meta.url), 'utf8');
-    expect(workflow).toContain('issues: write');
     expect(workflow).toContain('pull-requests: write');
+    expect(workflow).not.toMatch(/^\s+issues: write$/m);
   });
 
   test('public repository で既定blockされる pull_request_target ではなく pull_request で起動する', () => {
