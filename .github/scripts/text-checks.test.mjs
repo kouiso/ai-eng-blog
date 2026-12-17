@@ -432,11 +432,17 @@ describe('コメントとレビューの検査対象（#3 の公開内容チェ�
     expect(sbi.title).toBe('[SBI] 作業');
     expect(caller.shouldSkipFormat(sbi, config)).toBe(true);
 
-    const pr = caller.describeEvent('pull_request_target', {
+    const pr = caller.describeEvent('pull_request', {
       action: 'edited',
       pull_request: { number: 6, body: 'b', user, draft: true },
     });
     expect(pr).toMatchObject({ kind: 'pull_request', number: 6, key: 'public-body', checksFormat: true, draft: true });
+
+    // 旧 trigger の写しが残っていても同じ対象として読める。新しい workflow は pull_request で起動する。
+    expect(caller.describeEvent('pull_request_target', {
+      action: 'edited',
+      pull_request: { number: 6, body: 'b', user, draft: true },
+    })).toMatchObject({ kind: 'pull_request', number: 6, key: 'public-body', checksFormat: true, draft: true });
 
     const comment = caller.describeEvent('issue_comment', {
       action: 'created',
@@ -894,6 +900,33 @@ describe('workflow の本体（runTextChecks）を偽の github と core で動�
     expect(core.log.failed.some((m) => m.includes('通知コメントを書けません'))).toBe(true);
   });
 
+  test('fork の pull_request は通知を書かず、内容が無害なら権限不足だけでは落とさない', async () => {
+    const body = '## 概要\n書いた\n\n## 変更内容\n直した\n\n## 関連Issue\nRefs #3\n';
+    const ctx = context('pull_request', {
+      action: 'opened',
+      pull_request: { number: 8, body, user: { login: 'someone' }, draft: false, head: { repo: { fork: true } } },
+    });
+    const failing = fakeGithub([], { createError: Object.assign(new Error('forbidden'), { status: 403 }) });
+    const { github, core } = await run(ctx, { github: failing });
+    expect(github.calls.paginate).toBe(0);
+    expect(github.calls.create).toEqual([]);
+    expect(core.log.warning.some((w) => w.includes('fork PR'))).toBe(true);
+    expect(core.log.failed).toEqual([]);
+  });
+
+  test('fork の pull_request で本文が危ない時は、通知を書かなくても規則名つきで赤にする', async () => {
+    const secret = join('gh', 'p_', 'abcdefghijkl');
+    const ctx = context('pull_request', {
+      action: 'opened',
+      pull_request: { number: 8, body: `行1\n${secret}`, user: { login: 'someone' }, draft: false, head: { repo: { fork: true } } },
+    });
+    const { github, core } = await run(ctx);
+    expect(github.calls.paginate).toBe(0);
+    expect(github.calls.create).toEqual([]);
+    expect(core.log.warning.some((w) => w.includes('公開内容チェック') && w.includes('2行目'))).toBe(true);
+    expect(core.log.failed.some((m) => m.includes('公開内容チェック'))).toBe(true);
+  });
+
   test('fork の PR で secret が空なら、効いていないことを警告に残す', async () => {
     const ctx = context('pull_request_review', {
       action: 'submitted',
@@ -952,19 +985,20 @@ describe('workflow の配線', () => {
   const workflow = readFileSync(path.join(ROOT, '.github/workflows/text-checks.yml'), 'utf8');
 
   test('本文だけでなくコメント・レビュー・レビューコメントでも起動する', () => {
-    for (const trigger of ['issues:', 'pull_request_target:', 'issue_comment:', 'pull_request_review:', 'pull_request_review_comment:']) {
+    for (const trigger of ['issues:', 'pull_request:', 'issue_comment:', 'pull_request_review:', 'pull_request_review_comment:']) {
       expect(workflow).toContain(`  ${trigger}`);
     }
+    expect(workflow).not.toMatch(/^\s+pull_request_target:/m);
   });
 
   test('ラベル変更とドラフト変更で古い結果を再検査できる', () => {
     expect(workflow).toContain('types: [opened, edited, reopened, labeled, unlabeled]');
-    expect(workflow).toContain('types: [opened, edited, reopened, ready_for_review, converted_to_draft]');
+    expect(workflow).toContain('types: [opened, edited, reopened, synchronize, ready_for_review, converted_to_draft]');
     expect(workflow.match(/types: \[created, edited, deleted\]/g)).toHaveLength(2);
   });
 
   test('処理の本体は yml に書かず caller の runTextChecks を呼ぶだけにする（テストで動かせるように）', () => {
-    expect(workflow).toContain('checks.runTextChecks({ github, core, context, env: process.env })');
+    expect(workflow).toContain('checks.runTextChecks({ github, core, context: eventContext, env: process.env })');
     expect(workflow).not.toContain('github.rest.issues');
     expect(workflow).not.toContain('core.setFailed');
   });
@@ -973,7 +1007,8 @@ describe('workflow の配線', () => {
     expect(workflow).toContain("!github.event.changes.body && !github.event.changes.title) && 'meta') || 'body' }}");
     expect(workflow).toContain("github.event.comment.id || github.event.review.id");
     expect(workflow).toContain('issues: write');
-    expect(workflow).not.toContain('pull-requests: write');
+    // PR へのコメントは、issue だけでなく pull request の書き込み権限も必要（実PR #138 で issues:write だけの POST が 403）。
+    expect(workflow).toContain('pull-requests: write');
   });
 
   test('PR のコードは取り出さず、secret は2種を環境変数で受けて生の値は子プロセスへ渡さない', () => {
@@ -983,6 +1018,12 @@ describe('workflow の配線', () => {
     const callerSource = readFileSync(path.join(ROOT, '.github/scripts/text-checks-caller.cjs'), 'utf8');
     expect(callerSource).toContain('delete env.PUBLIC_TEXT_EXTRA;');
     expect(callerSource).toContain('delete env.PUBLIC_TEXT_RULES;');
+  });
+
+  test('既定branchの古いcallerでも起きるよう、pull_requestを旧イベント名へ写す移行の橋を持つ', () => {
+    expect(workflow).toContain('supportsPullRequestTrigger');
+    expect(workflow).toContain("eventName: 'pull_request_target'");
+    expect(caller.supportsPullRequestTrigger).toBe(true);
   });
 });
 

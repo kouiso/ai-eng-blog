@@ -59,6 +59,7 @@ function describeEvent(eventName, p) {
         labels: (p.issue.labels || []).map((l) => l.name),
         title: p.issue.title || '',
       };
+    case 'pull_request':
     case 'pull_request_target':
       return {
         ...base,
@@ -315,7 +316,10 @@ async function runTextChecks({ github, core, context, env = process.env, config 
     return;
   }
 
-  const existing = await github.paginate(github.rest.issues.listComments, {
+  // fork からの pull_request は token が読み取り専用で secret も届かない。
+  // 通知を書けないことが構造上明らかなので、コメント一覧も読まず検査結果だけを check run に返す。
+  const isForkPullRequest = context.eventName === 'pull_request' && Boolean(p.pull_request?.head?.repo?.fork);
+  const existing = isForkPullRequest ? [] : await github.paginate(github.rest.issues.listComments, {
     owner, repo, issue_number: target.number, per_page: 100,
   });
 
@@ -343,6 +347,15 @@ async function runTextChecks({ github, core, context, env = process.env, config 
 
   const failures = [];
   const notify = async ({ key, text, ok }) => {
+    if (isForkPullRequest) {
+      // fork の pull_request で通知を書こうとしても必ず権限不足になる。
+      // 権限不足を本文の問題と誤解させないよう、赤の時だけ規則名と行番号を警告へ出す。
+      if (!ok) {
+        const lines = text.split('\n').slice(1).join(' ');
+        core.warning(`fork PR: 通知コメントは書けません。${lines}`);
+      }
+      return;
+    }
     const written = await writeNotification({ core, upsert, key, text, ok });
     // OK への更新に失敗したまま緑にすると、公開の古い『要確認』が残る。
     // fork では create/update が権限で落ちることがあるが、その場合も静かに通さない。
@@ -406,4 +419,5 @@ module.exports = {
   runFormatCheck,
   groupHits,
   formatReport,
+  supportsPullRequestTrigger: true,
 };

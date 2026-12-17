@@ -56,6 +56,8 @@ async function ensureLabel({ github, owner, repo, label }) {
 async function labelPullRequest({ github, core, context }) {
   const pr = context.payload.pull_request;
   if (!pr) return { skipped: 'pull_requestではありません' };
+  // fork の pull_request は token が読み取り専用なので、ラベル API へ進むと必ず失敗の警告になる。
+  if (pr.head?.repo?.fork) return { skipped: 'forkのPRです' };
   const owner = context.repo.owner;
   const repo = context.repo.repo;
   const issue_number = pr.number;
