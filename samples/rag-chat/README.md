@@ -88,7 +88,7 @@ Claude Code にログインしていないため、Claude への問い合わせ�
 2026-11-14 に、答えの段まで実際に動かしました。環境は Linux の Claude Code クラウドセッション、Node.js 22.23.4、`@anthropic-ai/claude-agent-sdk` 0.3.322 です。動かした Claude Code は SDK に同梱の 2.1.322 で、起動メッセージの `apiKeySource` は `none`（API キーを使っていない）でした。`ANTHROPIC_API_KEY` は `env -u` で外して実行し、終了コードは 0 でした。ログの先頭に、起動メッセージの値を残してあります。
 
 - この実行の認証は、セッションを動かすホストが渡したものです。読者の手元で `/login` したプランのログインとは経路が違うため、手元のログインでの実行は未確認です（確認は Issue #62 で扱います）。
-- ログインが無い場合の表示（上の出力）は、`test/cli.test.ts` が `main` に差し替えたモデル呼び出し（`authentication_failed`）を渡して確かめています。実機でログインを外した状態では確かめられていません。
+- ログインが無い場合の表示（上の出力）は、`test/cli.test.ts` が `main` に差し替えたモデル呼び出し（`authentication_failed`）を渡して確かめています。2026-12-23 には、Claude Code のクラウドセッション（Linux、Node.js 22.24.0）で、差し替えなしでも動かしました。`env -i` で環境変数を空にし（`PATH`・`LANG`・`HOME` だけを渡す）、`HOME` は空のフォルダにして、権限の低い別のユーザー（`nobody`）で `npm start` を実行すると、検索結果・コンテキスト・ログインの案内が出て、終了コードは 0 でした（[`logs/real-run-loggedout-2026-12-23.txt`](./logs/real-run-loggedout-2026-12-23.txt)）。root のままだと、`env -i` と空のフォルダの `HOME` でも回答が出たため、別のユーザーにしました。手元で `/login` したあとに `/logout` した状態は未確認です。
 
 テストは、モデルの呼び出しを差し替えているので、ログインが無くても通ります。`npm test` は 14 件すべて pass します。
 
