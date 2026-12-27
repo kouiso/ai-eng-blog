@@ -45,6 +45,16 @@ SKILL.md の本文は編集していません。直したのは frontmatter の 
 - skill: `pm-cohort-analysis`、`pm-customer-journey-map`、`pm-interview-script`、`pm-job-stories`、`pm-monetization-strategy`、`pm-pre-mortem`、`pm-pricing-strategy`、`pm-strategy-red-team`、`pm-survey-design`、`pm-value-proposition`
 - 注意: `pm-execution`、`pm-product-strategy`、`pm-market-research`、`pm-data-analytics`、`pm-product-discovery` の各 plugin から取り込み。
 
+## aaron-he-zhu/aaron-marketing-skills の参照ファイル
+
+- 出典: https://github.com/aaron-he-zhu/aaron-marketing-skills
+- 取り込みコミット: `882733db81c8690f1d05c7a653e78fdad0af181e`
+- ライセンス: Apache-2.0
+- ライセンス本文: `LICENSES/aaron-marketing-skills.LICENSE`
+- 置き場: `.claude/references/`。SEO の skill が読むファイルだけを写した。写していないファイルへのリンクは、同じコミットの GitHub の URL にした。
+- 直した所: SKILL.md の参照先を置き場に合わせた。同梱していない台本の呼び出しと、入れていない skill へのリンクは外すか、このリポジトリの skill に差し替えた。取り込み直すと消えるので、もう一度直す。
+- `seo-blog` も、読むファイルの場所をこのリポジトリの中に直した。
+
 ## 取り込まなかった skill
 
 - `oc-pricing-strategy`、`oc-signup-flow-cro`、`oc-write-landing`（OpenClaudia）: SaaS・Next.js 前提で、このブログに合わない。
