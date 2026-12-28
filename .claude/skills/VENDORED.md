@@ -1,7 +1,7 @@
 # 同梱した外部 skill（.claude/skills）
 
 Claude Code が読み込む外部 skill の一覧です。フォルダ名の先頭に出どころの印を付け、名前の衝突を避けています。
-SKILL.md の本文は編集していません。直したのは frontmatter の `name`（フォルダ名に合わせる）だけです。
+SKILL.md の本文は原則として編集していません。例外は、aaron-marketing-skills 系と `seo-blog` の参照先・同梱していない実行物の案内で、下の「aaron-he-zhu/aaron-marketing-skills の参照ファイル」に書く分です。frontmatter の `name` はフォルダ名に合わせています。
 各 skill のライセンスは `LICENSES/` に置いています。取り込み日は 2026-12-05。
 
 このリポジトリは public です。MIT・Apache-2.0 の skill だけを入れ、LICENSE を残しています。出どころの著作権表示は各 LICENSE にあります。
