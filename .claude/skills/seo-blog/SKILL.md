@@ -31,7 +31,7 @@ Append a learning to the learnings file. Skip content generation.
 
 ## Improve Mode Flow
 
-1. Read `.claude/skills/seo-blog/learnings.md`
+1. Read `.claude/skills/seo-blog/learnings.md`. Before the first use after switching from a global install, merge any unique entries under `## User Feedback` in `~/.claude/skills/seo-blog/learnings.md` into this file; do not overwrite or drop the existing global feedback.
 2. Append the learning under `## User Feedback` with today's date and context
 3. Confirm what was saved
 4. Done

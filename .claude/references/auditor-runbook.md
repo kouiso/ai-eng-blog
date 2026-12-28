@@ -34,7 +34,9 @@ Every auditor follows this order:
 7. Write a durable artifact only when write permission exists. Assemble the complete content first. Under Claude Code, only a single full-content `Write` is supported in `memory/audits/`; PreToolUse validates it before the target lands, and Edit/notebook/shell/MCP mutations are denied when identifiable. On other hosts, validate a draft against the intended `--relative-path` before passing that exact content to the host's full-content writer. Revalidate the target before claiming it was saved.
 
 The following shared activation text is projected into the eight original
-auditor Skills by the existing runtime generator. Edit it here once.
+auditor Skills by the upstream runtime generator. This repository carries the
+generated static copies but not the generator, so edit this block and each local
+generated copy in the same change.
 
 <!-- AUTHORING:BEGIN auditor-shared:activation -->
 Read the declared root runtime sources and selected framework/catalog entry.
@@ -109,7 +111,7 @@ Always qualify IDs outside a single-framework table. Item definitions remain in 
 | Audit completed and clean enough to ship | `DONE` | `SHIP` | `SCORED` |
 | Audit completed; remediation is needed | `DONE_WITH_CONCERNS` | `FIX` | `SCORED` |
 | Audit completed; 2+ verified vetoes | `DONE` | `BLOCK` | `SCORED`, no final score |
-| 2+ verified vetoes determine the gate; other items remain Unknown | `DONE` | `BLOCK` | `NOT_SCORED`, no raw/final score |
+| 2+ verified vetoes determine the gate in a validated scorer result; other items remain Unknown | `DONE` | `BLOCK` | `NOT_SCORED`, no raw/final score |
 | Collection completed but applicable evidence is missing | `NEEDS_INPUT` | `UNDECIDED` | `NOT_SCORED` |
 | Execution itself stopped for a technical/security blocker | `BLOCKED` | `UNDECIDED` | `NOT_SCORED` |
 
@@ -140,14 +142,15 @@ the literal state `unknown` (for example, ``- `CORE-EEAT-T04`: `unknown` —
 required disclosure evidence was not observed``). Do not substitute phrases
 such as “evidence gap,” “not scored,” or “needs evidence” for the typed status,
 verdict, score state, or item state. With any applicable `unknown`, use
-`NEEDS_INPUT` / `UNDECIDED` / `NOT_SCORED` and omit both scores unless two other
-verified vetoes already determine `BLOCK` under the table above.
+`NEEDS_INPUT` / `UNDECIDED` / `NOT_SCORED` and omit both scores unless the
+scorer and validator are available and two other verified vetoes already
+determine `BLOCK` under the table above.
 
 ## 5. Artifact Contract
 
 The durable Markdown artifact uses scalar YAML frontmatter plus a deterministic body subset:
 
-> **Trend review.** Saved artifacts are a per-gate time series. `python3 scripts/audit-trends.py [--root DIR]` accepts only bounded, exact-byte, validator-clean v3 artifacts, deduplicates identical artifact SHA-256 values, and renders each (framework, profile, target) series — audit count, latest verdict/current score, comparable first→latest-scored delta, catalog/context identity, evidence/confidence change, relapse, and verdict/score oscillation. An intervention is linked only when a fully validated immutable loop and one exact historical event ancestry bind the before/after audit identities and current intervention bytes; graph-wide links are retained even when their two artifacts are not adjacent in date/path display order, and display order alone never implies causality. Candidate audit, loop-step, and intervention reads are charged against aggregate scan limits (files/steps, bytes, and deadline), including bytes inspected during invalid attempts. Human-readable cells escape terminal/control characters before length bounding. If the latest audit is `NOT_SCORED`, its current score is blank and JSON retains the earlier value separately as `latest_scored_score` / `latest_scored_at`. Invalid audits, exact duplicates, and invalid loop evidence have separate counters. A **stalled** series (3+ audits without SHIP) is not converging: escalate the underlying finding instead of re-auditing the same state. The tool is read-only and ships with the plugin runtime.
+> **Trend review.** Saved artifacts are a per-gate time series. `python3 "$AARON_SKILLS_ROOT/scripts/audit-trends.py" [--root DIR]` accepts only bounded, exact-byte, validator-clean v3 artifacts, deduplicates identical artifact SHA-256 values, and renders each (framework, profile, target) series — audit count, latest verdict/current score, comparable first→latest-scored delta, catalog/context identity, evidence/confidence change, relapse, and verdict/score oscillation. An intervention is linked only when a fully validated immutable loop and one exact historical event ancestry bind the before/after audit identities and current intervention bytes; graph-wide links are retained even when their two artifacts are not adjacent in date/path display order, and display order alone never implies causality. Candidate audit, loop-step, and intervention reads are charged against aggregate scan limits (files/steps, bytes, and deadline), including bytes inspected during invalid attempts. Human-readable cells escape terminal/control characters before length bounding. If the latest audit is `NOT_SCORED`, its current score is blank and JSON retains the earlier value separately as `latest_scored_score` / `latest_scored_at`. Invalid audits, exact duplicates, and invalid loop evidence have separate counters. A **stalled** series (3+ audits without SHIP) is not converging: escalate the underlying finding instead of re-auditing the same state. The tool is read-only and ships with the full plugin runtime. Resolve and check `AARON_SKILLS_ROOT` as in Step 5 before running it; it is not present in this static repository copy.
 
 ```yaml
 ---
@@ -244,7 +247,7 @@ One applicable item is Unknown: `status: NEEDS_INPUT`, `verdict: UNDECIDED`, `sc
 
 ### Multiple Vetoes With Other Gaps
 
-Two verified vetoes plus unobserved non-veto items: `status: DONE`, `verdict: BLOCK`, `score_state: NOT_SCORED`, confidence `not_scored`, no raw/final score, and `cap_applied: false`. The known vetoes determine the gate; incomplete coverage prevents a score.
+Two verified vetoes plus unobserved non-veto items, with the scorer and validator available: `status: DONE`, `verdict: BLOCK`, `score_state: NOT_SCORED`, confidence `not_scored`, no raw/final score, and `cap_applied: false`. The known vetoes determine the gate; incomplete coverage prevents a score. Without that runtime, return `NOT_SCORED` without a gate verdict or persistent artifact as required above.
 
 ## 7. User-Facing Presentation
 

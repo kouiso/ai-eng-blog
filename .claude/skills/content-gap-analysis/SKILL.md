@@ -35,7 +35,7 @@ What content am I missing compared to my top 3 competitors?
 - **Writes**: a user-facing analysis and reusable summary.
 - **Promotes**: durable keyword priorities, competitor facts, and pending strategy decisions to `memory/hot-cache.md`, `memory/open-loops.md`, and `memory/research/`.
 - **Done when**: each prioritized gap names the competitor(s) that cover it and you don't; gaps are bucketed into Quick Wins / Strategic Builds / Long-term; and the deliverable includes a dated content calendar entry per Quick Win.
-- **Primary next skill**: [write-article](../write-article/SKILL.md) when the prioritized gap list is approved.
+- **Primary next skill**: [write-article](../write-article/SKILL.md) when the prioritized gap list is approved **and** the chosen topic is an eligible `target_query` in `keywords/*.csv`. If no CSV row covers it, say that the writing handoff is blocked until the keyword is added or another eligible topic is chosen; do not bypass the CSV gate.
 
 ### Handoff Summary
 
@@ -110,4 +110,4 @@ Write path: `memory/research/content-gap-analysis/YYYY-MM-DD-<topic>.md`; promot
 
 ## Next Best Skill
 
-Primary: [write-article](../write-article/SKILL.md).
+Primary: [write-article](../write-article/SKILL.md), only for an approved topic that is eligible under that skill's `keywords/*.csv` gate. Otherwise report the handoff as blocked instead of substituting an unlisted keyword.

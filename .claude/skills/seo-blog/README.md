@@ -16,14 +16,7 @@ Built from real conversations with SEO/GEO practitioners and [Google's official 
 
 ## Install
 
-Copy the skill to your Claude Code skills directory:
-
-```bash
-mkdir -p ~/.claude/skills/seo-blog
-cp SKILL.md seo_geo_playbook.md content_architecture.md humanization_prompts.md learnings.md ~/.claude/skills/seo-blog/
-```
-
-The skill also reads a shared writing style guide. If you don't have one, it works without it — but creating one at `~/.claude/skills/content-shared/writing_style_guide.md` will improve voice consistency.
+This vendored copy is project-local because its references now point at `.claude/skills/...`. In this repository it needs no install step. To use the same copy in another project, copy the whole `seo-blog` directory into that project's `.claude/skills/seo-blog/` together with the referenced local skills; copying only these files into `~/.claude/skills/seo-blog/` leaves the project-relative references unresolved. If you are migrating from the original global install, merge unique `## User Feedback` entries from `~/.claude/skills/seo-blog/learnings.md` into the project copy before first use.
 
 ## Usage
 

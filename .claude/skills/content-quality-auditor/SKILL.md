@@ -187,5 +187,5 @@ Do not claim the artifact was saved if validation fails. Do not write veto marke
 
 ## Next Best Skill
 
-- **FIX content:** [write-article](../write-article/SKILL.md)
+- **FIX content:** [write-article](../write-article/SKILL.md) only when the audited artifact is an EmDash article in this repository's publication workflow. For any other draft, URL, or artifact, hand off a normal revision pass in the artifact's own workflow instead.
 - **FIX technical evidence:** [technical-seo-checker](../technical-seo-checker/SKILL.md)

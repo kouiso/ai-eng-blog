@@ -6,9 +6,9 @@ Ported from the 24 "signs of AI writing" patterns (Wikipedia-derived, via Eric O
 
 ## Banned vocabulary — single source of truth
 
-The canonical banned-word and banned-phrase list lives in [skill-contract.md → Output Voice](skill-contract.md#output-voice). Use that first. Do not duplicate it here.
+The canonical banned-word and banned-phrase list lives in [copywriting `ai-tells.md` → Vocabulary](../skills/copywriting/references/ai-tells.md#vocabulary). Use that first. Do not duplicate it here.
 
-This file **extends** that list. The additions below are slop words/phrases not already in Output Voice — treat the Output Voice list as the SSOT and this as an appendix:
+This file **extends** that list. The additions below are slop words/phrases not already in the canonical Vocabulary list — treat that list as the SSOT and this as an appendix:
 
 | Added word/phrase | Why it's slop |
 |---|---|

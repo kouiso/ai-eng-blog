@@ -165,7 +165,7 @@ Use the exact skill-declared WARM path, normally `memory/<discipline>/<skill>/`;
 
 ## Gate Verdicts
 
-Auditors normalize v3 verdicts to `SHIP`, `FIX`, `BLOCK`, or `UNDECIDED`; framework labels are secondary, and execution skills return domain decisions instead. Complete/no-veto is normally `SHIP`; remediation or one verified veto is `FIX` with final score capped at 59; two verified vetoes are `BLOCK` with no final score; missing applicable evidence is `UNDECIDED` with no score. A multi-veto block with other Unknowns remains `DONE/BLOCK/NOT_SCORED`, `score_confidence: not_scored`, with no score or cap. Every `NOT_SCORED` artifact uses `not_scored` confidence. Scores are advisory and incomparable across unlike units; RAMP, ECHO, and TALE retain construct-consistent profiles.
+Auditors normalize v3 verdicts to `SHIP`, `FIX`, `BLOCK`, or `UNDECIDED`; framework labels are secondary, and execution skills return domain decisions instead. Complete/no-veto is normally `SHIP`; ordinary remediation is `FIX` with the raw score; exactly one verified veto is `FIX` with final score capped at 59; two verified vetoes are `BLOCK` with no final score; missing applicable evidence is `UNDECIDED` with no score. A multi-veto block with other Unknowns remains `DONE/BLOCK/NOT_SCORED`, `score_confidence: not_scored`, with no score or cap. Every `NOT_SCORED` artifact uses `not_scored` confidence. Scores are advisory and incomparable across unlike units; RAMP, ECHO, and TALE retain construct-consistent profiles.
 
 ## Escalation Protocol
 

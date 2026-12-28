@@ -322,7 +322,7 @@ Count distinct secondary query intents that the artifact actually answers, exclu
 - **Fail**: No use case guidance.
 
 **C09: FAQ Coverage** | GEO 🎯
-- **Pass**: Structured FAQ with FAQPage Schema covering long-tail follow-ups.
+- **Pass**: Structured FAQ covering long-tail follow-ups.
 - **Partial**: Q&A content but not structured.
 - **Fail**: No FAQ or Q&A.
 

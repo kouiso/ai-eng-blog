@@ -13,9 +13,9 @@
 
 All endpoints below were verified against primary vendor/source docs (2026-05; re-verified 2026-07 with each product's **official documentation linked inline** — click the source name in any row). If a call 404s, re-check the linked doc — vendors move endpoints.
 
-## Bundled helpers — run the data fetch locally (zero-dependency)
+## Upstream bundled helpers — not installed in this static copy
 
-For the bundle-able categories the repo ships small **Python-3-stdlib** helpers under [`scripts/connectors/`](https://github.com/aaron-he-zhu/aaron-marketing-skills/blob/882733db81c8690f1d05c7a653e78fdad0af181e/scripts/connectors/README.md) — no `pip`, no key (except where noted). They turn the recipes below into one command, so a skill can pull real data itself instead of asking you to paste it. Run from the repo root:
+The upstream repository ships small **Python-3-stdlib** helpers under [`scripts/connectors/`](https://github.com/aaron-he-zhu/aaron-marketing-skills/blob/882733db81c8690f1d05c7a653e78fdad0af181e/scripts/connectors/README.md) — no `pip`, no key (except where noted). They turn the recipes below into one command in a full upstream checkout. This repository does not include `scripts/connectors/`; use the Tier 1 direct-fetch, manual-export, or pasted-data path unless you intentionally install the upstream runtime. In an upstream checkout, run from that repository root.
 
 The [helper guide](https://github.com/aaron-he-zhu/aaron-marketing-skills/blob/882733db81c8690f1d05c7a653e78fdad0af181e/scripts/connectors/README.md#helpers) owns the complete capability, credential and command table. Load the chosen helper's syntax when needed; do not maintain a second command inventory here.
 
@@ -105,6 +105,8 @@ The fastest way to keep a skill zero-dependency is to feed it data from a free, 
 ## Tool Categories (placeholder → tools)
 
 `Discipline` = which discipline(s) use the category (search / influencer / paid / both / all). `Agent default` = what an agent should reach for first at Tier 1 (use the free/own-data path unless the team already pays for a listed tool).
+
+Helper names ending in `.py` in the Agent default column are upstream-runtime conveniences, not commands available in this repository. Treat them as optional upstream shortcuts and use the Free / own-data path locally.
 
 | Category | Placeholder | Discipline | Example paid tools | Free alternative (above) | Agent default |
 |----------|-------------|------------|--------------------|--------------------------|---------------|

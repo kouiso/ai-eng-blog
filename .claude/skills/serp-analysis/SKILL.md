@@ -36,7 +36,7 @@ What does it take to rank for [keyword]?
 - **Writes**: a user-facing analysis and reusable summary.
 - **Promotes**: durable keyword priorities, competitor facts, and pending strategy decisions to `memory/hot-cache.md`, `memory/open-loops.md`, and `memory/research/`.
 - **Done when**: the SERP composition and top-result ranking factors are documented from a source-, time-, locale-, language-, device-, and engine-bound live/provided snapshot; dominant intent is named with evidence; conflicts remain visible; and a True Difficulty score plus per-site-stage fit is stated only at complete applicable coverage, otherwise `NEEDS_REFRESH/NOT_SCORED`.
-- **Primary next skill**: [write-article](../write-article/SKILL.md) when the user is ready to build against the observed SERP.
+- **Primary next skill**: [write-article](../write-article/SKILL.md) when the user is ready to build against the observed SERP **and** the target keyword is an eligible `target_query` in `keywords/*.csv`. If it is not eligible, say that the writing handoff is blocked until the keyword is added or another eligible keyword is chosen; do not bypass the CSV gate.
 
 ### Handoff Summary
 
@@ -121,4 +121,4 @@ Write path: `memory/research/serp-analysis/YYYY-MM-DD-<topic>.md`; promote durab
 
 ## Next Best Skill
 
-Primary: [write-article](../write-article/SKILL.md).
+Primary: [write-article](../write-article/SKILL.md), only when the analyzed keyword satisfies that skill's `keywords/*.csv` eligibility gate. Otherwise report the handoff as blocked instead of substituting an unlisted keyword.
