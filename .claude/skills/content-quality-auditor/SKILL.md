@@ -42,11 +42,11 @@ Use this skill for the content artifact and its source-credibility evidence. Use
 
 ### Runtime Reads
 
-- `../../../references/auditor-runbook.md`
-- `../../../references/scoring-semantics.md`
-- `../../../references/core-eeat-benchmark.md`
-- `../../../references/framework-catalog.json`
-- `../../../references/runtime-invocation.md`
+- `../../references/auditor-runbook.md`
+- `../../references/scoring-semantics.md`
+- `../../references/core-eeat-benchmark.md`
+- `../../references/framework-catalog.json`
+- `../../references/runtime-invocation.md`
 - `references/auditor-runtime.md`
 
 ### Runtime Contract
@@ -178,16 +178,14 @@ Do not claim the artifact was saved if validation fails. Do not write veto marke
 
 ## Reference Materials
 
-- [CORE-EEAT benchmark](../../../references/core-eeat-benchmark.md)
-- [Auditor runbook](../../../references/auditor-runbook.md)
-- [Scoring semantics](../../../references/scoring-semantics.md)
+- [CORE-EEAT benchmark](../../references/core-eeat-benchmark.md)
+- [Auditor runbook](../../references/auditor-runbook.md)
+- [Scoring semantics](../../references/scoring-semantics.md)
 - [Item reference](references/item-reference.md)
 - [Recursive refinement](references/recursive-refinement.md)
-- [Humanizer controls](../../../references/humanizer-slop.md)
+- [Humanizer controls](../../references/humanizer-slop.md)
 
 ## Next Best Skill
 
-- **FIX content:** [content-writer](../../implement/content-writer/SKILL.md)
-- **FIX technical evidence:** [technical-seo-checker](../../tune/technical-seo-checker/SKILL.md)
-- **Resolve claims:** [offer-claims-registry](../../../protocol/offer-claims-registry/SKILL.md)
-- **Add domain context:** [domain-authority-auditor](../../evaluate/domain-authority-auditor/SKILL.md)
+- **FIX content:** [write-article](../write-article/SKILL.md) only when the audited artifact is an EmDash article in this repository's publication workflow. For any other draft, URL, or artifact, hand off a normal revision pass in the artifact's own workflow instead.
+- **FIX technical evidence:** [technical-seo-checker](../technical-seo-checker/SKILL.md)

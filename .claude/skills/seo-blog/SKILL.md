@@ -31,7 +31,7 @@ Append a learning to the learnings file. Skip content generation.
 
 ## Improve Mode Flow
 
-1. Read `~/.claude/skills/seo-blog/learnings.md`
+1. Read `.claude/skills/seo-blog/learnings.md`. Before the first use after switching from a global install, merge any unique entries under `## User Feedback` in `~/.claude/skills/seo-blog/learnings.md` into this file; do not overwrite or drop the existing global feedback.
 2. Append the learning under `## User Feedback` with today's date and context
 3. Confirm what was saved
 4. Done
@@ -98,11 +98,10 @@ Append a learning to the learnings file. Skip content generation.
 ### Step 1: Load Context (parallel reads)
 
 Read these files:
-- `~/.claude/skills/seo-blog/learnings.md`
-- `~/.claude/skills/seo-blog/seo_geo_playbook.md`
-- `~/.claude/skills/seo-blog/content_architecture.md`
-- `~/.claude/skills/content-shared/writing_style_guide.md`
-- `~/.claude/skills/content-shared/notion_config.md`
+- `.claude/skills/seo-blog/learnings.md`
+- `.claude/skills/seo-blog/seo_geo_playbook.md`
+- `.claude/skills/seo-blog/content_architecture.md`
+- `.claude/skills/write-article/SKILL.md`
 
 **Project context** (based on `--project` flag or ask user):
 - Read the project's blog directory to get existing post slugs/titles (for interlinks)
@@ -178,7 +177,7 @@ Apply `seo_geo_playbook.md` Section C (writing rules) with:
 9. 3+ data citations with specific numbers
 10. FAQs at bottom with researched questions
 
-**Voice:** Apply `writing_style_guide.md` — peer-to-peer, honest, direct, real examples over hypotheticals.
+**Voice:** Apply the writing rules in `.claude/skills/write-article/SKILL.md` — peer-to-peer, honest, direct, real examples over hypotheticals.
 
 **Non-commodity:** Unique POV, proprietary insights, expert perspective exceeding common knowledge (Google's #1 recommendation).
 
@@ -310,8 +309,7 @@ Run and report pass/fail:
 Ask: "Want me to save this draft to Notion?"
 
 If yes and Notion MCP available:
-1. Read `~/.claude/skills/content-shared/notion_config.md`
-2. Create page with title, status "Draft", platform "Blog", body = full content
+1. Create page with title, status "Draft", platform "Blog", body = full content
 
 Then ask: "Any feedback on structure, voice, or content? Use `/seo-blog --improve 'your feedback'` to save it for future posts."
 

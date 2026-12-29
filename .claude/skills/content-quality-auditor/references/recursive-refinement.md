@@ -11,7 +11,7 @@ average away, or override that. A veto-failed page exits the loop immediately wi
 `status: DONE` + `verdict: BLOCK` regardless of how many rounds are left. Run the loop only on pages that
 pass all three veto checks. If a veto appears mid-loop (e.g. a revision introduces a
 mismatched claim), stop the loop and mark BLOCKED. See
-[auditor-runbook.md §4](../../../../references/auditor-runbook.md) for cap and
+[auditor-runbook.md §4](../../../references/auditor-runbook.md) for cap and
 veto handling.
 
 ## Target band
@@ -42,7 +42,7 @@ stop when: band met  OR  round == 3  (whichever comes first)
 Pick weakest dimensions by **weighted contribution**, not raw score — a low score in a
 high-weight dimension costs more than a low score in a low-weight one. Use the content-type
 weight table in
-[core-eeat-benchmark.md](../../../../references/core-eeat-benchmark.md).
+[core-eeat-benchmark.md](../../../references/core-eeat-benchmark.md).
 
 ## Stop conditions (any one ends the loop)
 
